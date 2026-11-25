@@ -27,6 +27,8 @@ async def lifespan(app: FastAPI):
     ALERTS.start()   # evaluate user alert rules against the live world
     BRIEF.start()    # the daily Morning Brief, at the configured hour
     HEALTH.start()   # the Global Health Score, at 00:00 & 12:00 local
+    from . import datacenters
+    datacenters.start()  # the data center atlas: Epoch AI, OpenStreetMap, PeeringDB (weekly)
     log.info("PYTHIA oracle up | %s", CONFIG.summary())
 
     async def _boot():
@@ -78,6 +80,38 @@ async def network_guard(request: Request, call_next):
         if not (same_origin or allowed):
             return JSONResponse({"error": "origin not allowed", "hint": "set ENGINE_CORS_ORIGINS"}, status_code=403)
     return await call_next(request)
+
+
+@app.get("/datacenters")
+async def datacenters_list():
+    """Every mapped data center as GeoJSON points (light properties only)."""
+    from . import datacenters
+    return datacenters.geojson()
+
+
+@app.get("/datacenters/status")
+async def datacenters_status():
+    """Per-source counts, which OSM regions are cached, and whether a refresh is running."""
+    from . import datacenters
+    return datacenters.status()
+
+
+@app.post("/datacenters/refresh")
+async def datacenters_refresh():
+    """Refetch Epoch AI and PeeringDB now, and any OSM region older than a week."""
+    from . import datacenters
+    asyncio.create_task(datacenters.refresh(force=True))
+    return {"status": "started"}
+
+
+@app.get("/datacenters/site/{site_id:path}")
+async def datacenters_site(site_id: str):
+    """One site's full dossier record (ids look like epoch:colossus-2, osm:way/123, pdb:45)."""
+    from . import datacenters
+    s = datacenters.get(site_id)
+    if s is None:
+        raise HTTPException(404, "unknown site")
+    return s
 
 
 @app.get("/spend")

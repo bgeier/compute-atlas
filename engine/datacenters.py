@@ -1,0 +1,398 @@
+"""Data center atlas: every known data center, from free sources, with a dossier per site.
+
+Sources (see docs/SPEC-poc.md):
+  epoch      Epoch AI "AI data centers" (CC-BY 4.0): large AI campuses with rich facts + timeline.
+             Street addresses only, so they are geocoded with Nominatim (cached forever).
+  osm        OpenStreetMap data centers via Overpass, queried region by region with backoff.
+  peeringdb  PeeringDB colocation facilities.
+
+Everything is cached in runs/datacenters/. A refresh that fails keeps the last good cache, so a
+flaky source never empties the map. Text from these sources is untrusted data.
+"""
+from __future__ import annotations
+
+import asyncio
+import csv
+import io
+import json
+import logging
+import re
+import time
+from pathlib import Path
+
+import httpx
+
+from .config import CONFIG, HTTPX_VERIFY
+
+log = logging.getLogger("atlas.datacenters")
+
+DIR: Path = CONFIG.runs_dir / "datacenters"
+UA = "compute-atlas/0.1 (personal research tool)"
+MAX_AGE = 7 * 86400
+
+EPOCH_SITES = "https://epoch.ai/data/data_centers/data_centers.csv"
+EPOCH_TIMELINES = "https://epoch.ai/data/data_centers/data_center_timelines.csv"
+PEERINGDB = "https://www.peeringdb.com/api/fac?depth=0"
+NOMINATIM = "https://nominatim.openstreetmap.org/search"
+OVERPASS = ["https://overpass-api.de/api/interpreter",
+            "https://overpass.private.coffee/api/interpreter",
+            "https://overpass.kumi.systems/api/interpreter"]
+
+# Overpass regions (south, west, north, east), densest and most important first.
+OSM_REGIONS: list[tuple[str, tuple[float, float, float, float]]] = [
+    ("us-n-virginia", (38.5, -78.2, 39.4, -77.0)),
+    ("us-east", (24.0, -90.0, 50.0, -66.0)),
+    ("us-central", (24.0, -105.0, 50.0, -90.0)),
+    ("us-west", (24.0, -125.0, 50.0, -105.0)),
+    ("canada-alaska", (50.0, -170.0, 72.0, -50.0)),
+    ("latin-america", (-56.0, -120.0, 24.0, -30.0)),
+    ("europe-west", (35.0, -11.0, 72.0, 10.0)),
+    ("europe-east", (35.0, 10.0, 72.0, 40.0)),
+    ("middle-east-africa", (-36.0, -20.0, 35.0, 60.0)),
+    ("russia-central-asia", (35.0, 40.0, 78.0, 180.0)),
+    ("china", (18.0, 73.0, 35.0, 125.0)),
+    ("south-asia", (5.0, 60.0, 35.0, 73.0)),
+    ("east-asia", (20.0, 125.0, 46.0, 150.0)),
+    ("southeast-asia", (-11.0, 92.0, 18.0, 141.0)),
+    ("oceania", (-48.0, 110.0, -11.0, 180.0)),
+]
+
+_sites: dict[str, dict] = {}       # id -> full record
+_task: asyncio.Task | None = None
+_lock = asyncio.Lock()
+
+
+# ── cache helpers ─────────────────────────────────────────────────────────────
+
+def _path(name: str) -> Path:
+    return DIR / name
+
+
+def _read(name: str, default):
+    try:
+        return json.loads(_path(name).read_text())
+    except (OSError, ValueError):
+        return default
+
+
+def _write(name: str, data) -> None:
+    p = _path(name)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data))
+    tmp.replace(p)
+
+
+def _stale(name: str) -> bool:
+    try:
+        return time.time() - _path(name).stat().st_mtime > MAX_AGE
+    except OSError:
+        return True
+
+
+def _num(s) -> float | None:
+    try:
+        v = float(str(s).replace(",", ""))
+        return v if v == v else None   # NaN -> None
+    except (TypeError, ValueError):
+        return None
+
+
+# ── Epoch AI ──────────────────────────────────────────────────────────────────
+
+_TAG = re.compile(r"\s*#(\w+)\s*$")
+_LINK = re.compile(r"\[([^\]]+)\]\((https?://[^)\s]+)\)")
+
+
+def _tagged(s: str) -> list[dict]:
+    out = []
+    for part in (s or "").split(","):
+        part = part.strip()
+        if not part:
+            continue
+        m = _TAG.search(part)
+        out.append({"name": _TAG.sub("", part).strip(), "confidence": m.group(1) if m else None})
+    return out
+
+
+def _slug(s: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")
+
+
+def _status(s: str) -> str:
+    s = (s or "").lower()
+    if "operat" in s:
+        return "operational"
+    if "construct" in s or "build" in s:
+        return "under construction"
+    if "plan" in s or "announc" in s or "permit" in s:
+        return "planned"
+    return "unknown"
+
+
+async def _fetch_epoch(c: httpx.AsyncClient) -> None:
+    sites = (await c.get(EPOCH_SITES)).raise_for_status().text
+    tl = (await c.get(EPOCH_TIMELINES)).raise_for_status().text
+    timelines: dict[str, list] = {}
+    for r in csv.DictReader(io.StringIO(tl)):
+        timelines.setdefault(r.get("Data center", ""), []).append({
+            "date": r.get("Date", ""),
+            "status": r.get("Construction status", ""),
+            "buildings": _num(r.get("Buildings operational")),
+            "it_power_mw": _num(r.get("IT power (MW)")),
+            "power_mw": _num(r.get("Power (MW)")),
+            "h100e": _num(r.get("H100 equivalents")),
+            "capex_usd_bn": _num(r.get("Total capital cost (2025 USD billions)")),
+            "water_mgd": _num(r.get("Water use (MGD)")),
+        })
+    out = []
+    for r in csv.DictReader(io.StringIO(sites)):
+        name = (r.get("Name") or "").strip()
+        if not name:
+            continue
+        tline = sorted(timelines.get(name, []), key=lambda x: x["date"])
+        today = time.strftime("%Y-%m-%d")
+        past = [t for t in tline if t["date"] and t["date"] <= today]
+        out.append({
+            "id": f"epoch:{_slug(name)}",
+            "source": "epoch",
+            "name": name,
+            "operator": ", ".join(o["name"] for o in _tagged(r.get("Owner", ""))),
+            "owners": _tagged(r.get("Owner", "")),
+            "users": _tagged(r.get("Users", "")),
+            "project": r.get("Project") or None,
+            "country": r.get("Country") or None,
+            "address": r.get("Address") or None,
+            "power_mw": _num(r.get("Current power (MW)")),
+            "h100e": _num(r.get("Current H100 equivalents")),
+            "capex_usd_bn": _num(r.get("Current total capital cost (2025 USD billions)")),
+            "chips": [x.strip() for x in (r.get("All chip types") or "").split(",") if x.strip()],
+            "investors": _tagged(r.get("Investors", "")),
+            "builders": _tagged(r.get("Construction companies", "")),
+            "energy": _tagged(r.get("Energy companies", "")),
+            "status": _status(past[-1]["status"]) if past else ("planned" if tline else "unknown"),
+            "timeline": tline,
+            "sources": [{"title": t, "url": u} for t, u in _LINK.findall(r.get("Selected Sources") or "")],
+            "calc_sheet": r.get("Calculations sheet") or None,
+        })
+    _write("epoch.json", {"fetched_at": time.time(), "sites": out})
+    log.info("epoch: %d campuses", len(out))
+
+
+async def _geocode_epoch(c: httpx.AsyncClient) -> None:
+    """Nominatim, 1 request/s, each address once (results kept forever)."""
+    cache: dict = _read("geocode.json", {})
+    epoch = _read("epoch.json", {}).get("sites", [])
+    todo = [s for s in epoch if s.get("address") and s["address"] not in cache]
+    for s in todo:
+        addr = s["address"]
+        tries = [(addr, "exact")]
+        parts = [p.strip() for p in addr.split(",") if p.strip()]
+        if len(parts) >= 2:
+            tries.append((", ".join(parts[-2:] + ([s["country"]] if s.get("country") else [])), "approximate"))
+        if s.get("country"):
+            tries.append((f'{s["name"]}, {s["country"]}', "approximate"))
+        hit = {"quality": "failed"}
+        for q, quality in tries:
+            await asyncio.sleep(1.1)
+            try:
+                r = await c.get(NOMINATIM, params={"q": q, "format": "jsonv2", "limit": 1})
+                res = r.json() if r.status_code == 200 else []
+            except (httpx.HTTPError, ValueError):
+                res = []
+            if res:
+                hit = {"lat": float(res[0]["lat"]), "lon": float(res[0]["lon"]), "quality": quality,
+                       "query": q}
+                break
+        cache[addr] = hit
+        _write("geocode.json", cache)
+        if len(cache) % 5 == 0:
+            _load()                   # put campuses on the map as they are found
+    if todo:
+        ok = sum(1 for s in todo if cache[s["address"]]["quality"] != "failed")
+        log.info("geocoded %d/%d new Epoch addresses", ok, len(todo))
+
+
+# ── PeeringDB ─────────────────────────────────────────────────────────────────
+
+async def _fetch_peeringdb(c: httpx.AsyncClient) -> None:
+    data = (await c.get(PEERINGDB, timeout=120)).raise_for_status().json().get("data", [])
+    out = []
+    for f in data:
+        lat, lon = _num(f.get("latitude")), _num(f.get("longitude"))
+        if lat is None or lon is None or (lat == 0 and lon == 0):
+            continue
+        out.append({
+            "id": f"pdb:{f['id']}",
+            "source": "peeringdb",
+            "name": f.get("name") or "",
+            "operator": f.get("org_name") or None,
+            "country": f.get("country") or None,
+            "address": ", ".join(x for x in (f.get("address1"), f.get("city"), f.get("state"),
+                                             f.get("country")) if x) or None,
+            "lat": lat, "lon": lon,
+            "status": "operational",
+            "sources": [{"title": "PeeringDB", "url": f"https://www.peeringdb.com/fac/{f['id']}"}]
+                       + ([{"title": "Website", "url": f["website"]}] if f.get("website") else []),
+            "tags": {k: f.get(k) for k in ("aka", "clli", "net_count", "ix_count", "carrier_count",
+                                           "available_voltage_services", "diverse_serving_substations",
+                                           "property") if f.get(k) not in (None, "", [])},
+        })
+    _write("peeringdb.json", {"fetched_at": time.time(), "sites": out})
+    log.info("peeringdb: %d facilities", len(out))
+
+
+# ── OpenStreetMap ─────────────────────────────────────────────────────────────
+
+async def _overpass(c: httpx.AsyncClient, bbox: tuple[float, float, float, float]) -> list | None:
+    b = ",".join(str(x) for x in bbox)
+    q = (f'[out:json][timeout:170];(nwr["telecom"="data_center"]({b});'
+         f'nwr["building"="data_center"]({b}););out center tags;')
+    delay = 30
+    for attempt in range(4):
+        url = OVERPASS[attempt % len(OVERPASS)]
+        try:
+            r = await c.post(url, data={"data": q}, timeout=190)
+            if r.status_code == 200 and r.text.lstrip().startswith("{"):
+                return r.json().get("elements", [])
+            log.info("overpass %s busy (%s); retry in %ds", url.split("/")[2], r.status_code, delay)
+        except httpx.HTTPError as e:
+            log.info("overpass %s failed (%s); retry in %ds", url.split("/")[2], type(e).__name__, delay)
+        await asyncio.sleep(delay)
+        delay *= 2
+    return None
+
+
+def _osm_site(e: dict) -> dict | None:
+    t = e.get("tags", {})
+    lat = e.get("lat") or e.get("center", {}).get("lat")
+    lon = e.get("lon") or e.get("center", {}).get("lon")
+    if lat is None or lon is None:
+        return None
+    construction = t.get("construction") or t.get("building") == "construction"
+    return {
+        "id": f"osm:{e['type']}/{e['id']}",
+        "source": "osm",
+        "name": t.get("name") or t.get("alt_name") or t.get("operator") or "Data center",
+        "operator": t.get("operator") or t.get("owner") or None,
+        "country": t.get("addr:country") or None,
+        "address": ", ".join(x for x in (" ".join(filter(None, (t.get("addr:housenumber"), t.get("addr:street")))),
+                                         t.get("addr:city"), t.get("addr:state")) if x) or None,
+        "lat": lat, "lon": lon,
+        "power_mw": _num(t.get("it_power", "").replace("MW", "").strip()) if t.get("it_power") else None,
+        "status": "under construction" if construction else "operational",
+        "sources": [{"title": "OpenStreetMap", "url": f"https://www.openstreetmap.org/{e['type']}/{e['id']}"}],
+        "tags": t,
+    }
+
+
+async def _fetch_osm(c: httpx.AsyncClient) -> None:
+    for name, bbox in OSM_REGIONS:
+        fname = f"osm/{name}.json"
+        if not _stale(fname):
+            continue
+        els = await _overpass(c, bbox)
+        if els is None:
+            log.warning("osm region %s: Overpass unavailable, keeping last cache", name)
+            continue
+        sites = [s for s in (_osm_site(e) for e in els) if s]
+        _write(fname, {"fetched_at": time.time(), "region": name, "sites": sites})
+        log.info("osm %s: %d sites", name, len(sites))
+        _load()                       # show each region as soon as it lands
+        await asyncio.sleep(10)       # be gentle with the public servers
+
+
+# ── index + API helpers ───────────────────────────────────────────────────────
+
+def _load() -> None:
+    sites: dict[str, dict] = {}
+    geo = _read("geocode.json", {})
+    for s in _read("epoch.json", {}).get("sites", []):
+        g = geo.get(s.get("address") or "", {})
+        s = {**s, "lat": g.get("lat"), "lon": g.get("lon"),
+             "geocode_quality": g.get("quality", "pending" if s.get("address") else "failed")}
+        sites[s["id"]] = s
+    for s in _read("peeringdb.json", {}).get("sites", []):
+        sites[s["id"]] = s
+    for f in sorted((DIR / "osm").glob("*.json")) if (DIR / "osm").exists() else []:
+        try:
+            for s in json.loads(f.read_text()).get("sites", []):
+                sites[s["id"]] = s
+        except (OSError, ValueError):
+            continue
+    _sites.clear()
+    _sites.update(sites)
+
+
+def geojson() -> dict:
+    if not _sites:
+        _load()
+    feats = []
+    for s in _sites.values():
+        if s.get("lat") is None or s.get("lon") is None:
+            continue
+        feats.append({"type": "Feature",
+                      "geometry": {"type": "Point", "coordinates": [round(s["lon"], 5), round(s["lat"], 5)]},
+                      "properties": {k: s.get(k) for k in ("id", "source", "name", "operator", "country",
+                                                           "power_mw", "status")}})
+    return {"type": "FeatureCollection", "features": feats}
+
+
+def get(site_id: str) -> dict | None:
+    if not _sites:
+        _load()
+    return _sites.get(site_id)
+
+
+def status() -> dict:
+    if not _sites:
+        _load()
+    by: dict[str, dict] = {}
+    for s in _sites.values():
+        b = by.setdefault(s["source"], {"sites": 0, "mapped": 0})
+        b["sites"] += 1
+        b["mapped"] += s.get("lat") is not None
+    osm_regions = {f.stem: json.loads(f.read_text()).get("fetched_at")
+                   for f in (DIR / "osm").glob("*.json")} if (DIR / "osm").exists() else {}
+    return {"sources": by, "osm_regions_cached": sorted(osm_regions),
+            "osm_regions_missing": [n for n, _ in OSM_REGIONS if n not in osm_regions],
+            "refreshing": _lock.locked()}
+
+
+async def refresh(force: bool = False) -> None:
+    if _lock.locked():
+        return
+    async with _lock:
+        async with httpx.AsyncClient(verify=HTTPX_VERIFY, timeout=60, headers={"User-Agent": UA},
+                                     follow_redirects=True) as c:
+            for name, step in (("epoch.json", _fetch_epoch), ("peeringdb.json", _fetch_peeringdb)):
+                if force or _stale(name):
+                    try:
+                        await step(c)
+                    except Exception as e:  # noqa: BLE001 — keep the last cache
+                        log.warning("%s refresh failed (%s: %s); keeping last cache", name, type(e).__name__, e)
+            _load()
+            try:
+                await _geocode_epoch(c)
+            except Exception as e:  # noqa: BLE001
+                log.warning("geocoding failed: %s", e)
+            _load()
+            await _fetch_osm(c)
+            _load()
+
+
+async def _loop() -> None:
+    await asyncio.sleep(5)
+    while True:
+        try:
+            await refresh()
+        except Exception as e:  # noqa: BLE001
+            log.warning("datacenter refresh failed: %s", e)
+        await asyncio.sleep(6 * 3600)   # re-check; each source only refetches when 7 days old
+
+
+def start() -> None:
+    global _task
+    _load()
+    if _task is None:
+        _task = asyncio.create_task(_loop(), name="datacenters-loop")

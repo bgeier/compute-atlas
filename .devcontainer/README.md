@@ -1,6 +1,6 @@
-# Pythia dev container
+# compute-atlas dev container
 
-Runs Pythia in Docker so nothing but Docker Desktop and Ollama touches the Mac.
+Runs compute-atlas (Pythia's engine + Osiris + the atlas) in Docker so nothing but Docker Desktop and Ollama touches the Mac.
 
 ## Open it
 
@@ -10,9 +10,9 @@ In VS Code: **Reopen in Container**. Or from a terminal:
 .devcontainer/compose up -d
 ```
 
-Then open **http://localhost:3010** (use `localhost`: Next's dev server rejects `127.0.0.1`).
+Then open **http://localhost:3020/atlas** for the data center atlas, or **http://localhost:3020** for the Osiris globe.
 Press **PYTHIA** at the bottom for the oracle deck, or **ASK** to chat. The engine API and
-its docs are at http://localhost:8088/docs.
+its docs are at http://localhost:8098/docs. (Ports 3020/8098 leave Pythia's 3010/8088 free.)
 
 The app doesn't forecast when it starts (a local model keeps the GPU busy for minutes); the
 deck shows the last forecasts until you press **Predict**. `BOOT_FORECAST=true` in `.env`
@@ -28,7 +28,7 @@ build fails, the app falls back to the dev server and says so in the logs.
 
 | Where | What |
 |---|---|
-| `app` container | Pythia engine (`:8088`) + Osiris globe UI (`:3000`, published as `:3010`) |
+| `app` container | Engine (`:8088`, published as `:8098`) + Osiris UI with `/atlas` (`:3000`, published as `:3020`) |
 | `deps` container (one-shot) | `uv sync`, clones Osiris into `vendor/osiris`, applies the overlay, `npm ci` |
 | Your Mac | Ollama only. Docker on macOS can't use the GPU, so the model stays on the host and the container calls `host.docker.internal:11434` |
 
@@ -93,7 +93,7 @@ Spend is capped two ways:
 - **Engine (soft):** each call's token usage is priced and added to `runs/spend.json`. Once the
   day's total reaches `LLM_DAILY_BUDGET_USD` (default 1.00), the engine stops calling Claude
   until 00:00 UTC: forecasts fail with "daily LLM budget reached" and ASK answers with it. Calls
-  already running finish, so it can overshoot by a few cents. See `curl -s localhost:8088/spend`.
+  already running finish, so it can overshoot by a few cents. See `curl -s localhost:8098/spend`.
 - **Anthropic (hard):** make the key in its own Console workspace with a monthly spend limit,
   and leave credit auto-reload off.
 

@@ -10,16 +10,19 @@ cd "$(dirname "$0")/.."
 SRC=integrations/osiris
 DST=vendor/osiris
 
-# Components: every top-level .tsx except the /tv page.
+# Components: every top-level .tsx except pages. A page <name>-page.tsx becomes /<name>.
 for f in "$SRC"/*.tsx; do
   name="$(basename "$f")"
-  [ "$name" = tv-page.tsx ] && continue
-  cp "$f" "$DST/src/components/$name"
+  case "$name" in
+    *-page.tsx)
+      mkdir -p "$DST/src/app/${name%-page.tsx}"
+      cp "$f" "$DST/src/app/${name%-page.tsx}/page.tsx" ;;
+    *) cp "$f" "$DST/src/components/$name" ;;
+  esac
 done
 
-mkdir -p "$DST/src/lib" "$DST/src/app/tv"
+mkdir -p "$DST/src/lib"
 cp "$SRC"/lib/*.ts "$DST/src/lib/"
-cp "$SRC/tv-page.tsx" "$DST/src/app/tv/page.tsx"
 
 # API routes: destination from INSTALL.md's table, else src/app/api/<name>/route.ts.
 for f in "$SRC"/routes/*-route.ts; do
