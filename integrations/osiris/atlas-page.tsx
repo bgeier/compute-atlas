@@ -8,7 +8,7 @@
  *
  * Site names, tags and links come from public sources: render them as text, never as HTML.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import 'maplibre-gl/dist/maplibre-gl.css';
 
 const E = (p: string) => `/api/engine${p}`;
@@ -80,6 +80,96 @@ function PowerChart({ timeline }: { timeline: any[] }) {
   );
 }
 
+function No2Chart({ years }: { years: any[] }) {
+  if (years.length < 2) return null;
+  const W = 360, H = 90;
+  const max = Math.max(...years.flatMap((y) => [y.site, y.background]));
+  const min = Math.min(...years.flatMap((y) => [y.site, y.background]));
+  const X = (i: number) => (i / (years.length - 1)) * (W - 8) + 4;
+  const Y = (v: number) => H - ((v - min) / (max - min || 1)) * (H - 14) - 4;
+  const line = (k: string) => years.map((y, i) => `${i ? 'L' : 'M'}${X(i)},${Y(y[k])}`).join(' ');
+  return (
+    <svg width={W} height={H + 16} style={{ display: 'block' }} role="img"
+         aria-label="NO2 at the campus and in the surrounding ring, by year">
+      <path d={line('background')} fill="none" stroke="#9aa4b2" strokeWidth={1.5} strokeDasharray="4 3" />
+      <path d={line('site')} fill="none" stroke="#ff7a59" strokeWidth={2} />
+      {years.map((y, i) => <text key={y.year} x={X(i)} y={H + 13} fill="#9aa4b2" fontSize={10}
+        textAnchor={i === 0 ? 'start' : i === years.length - 1 ? 'end' : 'middle'}>{y.year}</text>)}
+    </svg>
+  );
+}
+
+const STRESS_COLOR = (label?: string) => !label ? '#9aa4b2' : /extremely/i.test(label) ? '#ff4d6d'
+  : /^high/i.test(label) ? '#ff7a59' : /medium/i.test(label) ? '#f5b83d' : '#3ddc84';
+
+function Surroundings({ s }: { s: any }) {
+  const sur = s.surroundings || {};
+  const h3 = (t: string) => <h3 style={{ fontSize: 13, fontWeight: 600, margin: '14px 0 6px' }}>{t}</h3>;
+  const note = (t: any) => <p style={{ fontSize: 10, color: '#6b7280', marginTop: 4 }}>{t}</p>;
+  const row = (k: string, v: any) => (<div style={{ display: 'flex', gap: 8, fontSize: 12, padding: '2px 0' }}>
+    <span style={{ color: '#9aa4b2', minWidth: 110 }}>{k}</span><span>{v}</span></div>);
+  const past = (s.timeline || []).filter((t: any) => t.date && t.date <= new Date().toISOString().slice(0, 10) && t.water_mgd != null);
+  const water = past.length ? past[past.length - 1].water_mgd : null;
+  const w = sur.water, air = sur.air, no2 = sur.no2 || {};
+  const yrs = no2.years || [];
+  return (<>
+    {h3('Water')}
+    {row('Campus water use', water == null ? '—' : `${fmt(water, 2)} million gal/day (Epoch estimate)`)}
+    {w ? (<>
+      {row('Basin water stress', <span style={{ color: STRESS_COLOR(w.stress) }}>{w.stress || 'no data'}</span>)}
+      {row('Depletion', w.depletion || '—')}
+      {row('Drought risk', w.drought_risk || '—')}
+      {note('Water stress: share of the river basin’s renewable supply that is withdrawn each year. WRI Aqueduct 4.0 (CC-BY 4.0), baseline 1979–2019.')}
+    </>) : row('Basin water stress', 'not looked up yet')}
+
+    {s.country === 'United States' && (<>
+      {h3(`Air permits within ${air?.radius_mi ?? 3} miles`)}
+      {!air && <p style={{ fontSize: 12, color: '#9aa4b2' }}>Not looked up yet.</p>}
+      {air && air.facilities?.length === 0 && <p style={{ fontSize: 12, color: '#9aa4b2' }}>No air-permitted facilities on record nearby.</p>}
+      {air?.facilities?.length > 0 && (
+        <div style={{ fontSize: 11 }}>
+          {air.facilities.map((f: any, i: number) => (
+            <div key={i} style={{ padding: '4px 0', borderBottom: '1px solid #1c2029' }}>
+              <div style={{ display: 'flex', gap: 6, alignItems: 'baseline' }}>
+                {f.flag && <span style={{ fontSize: 10, padding: '0 5px', borderRadius: 3, color: '#000',
+                  background: f.flag === 'data center' ? '#f5b83d' : '#ff7a59' }}>{f.flag}</span>}
+                {/^\d+$/.test(f.registry_id || '')
+                  ? <a href={`https://echo.epa.gov/detailed-facility-report?fid=${f.registry_id}`} target="_blank"
+                       rel="noopener noreferrer nofollow" style={{ color: '#4fb3ff' }}>{f.name}</a>
+                  : <span>{f.name}</span>}
+                <span style={{ color: '#9aa4b2', marginLeft: 'auto', whiteSpace: 'nowrap' }}>{f.km} km</span>
+              </div>
+              <div style={{ color: '#9aa4b2' }}>{[f.class, f.status, f.compliance].filter(Boolean).join(' · ')}</div>
+            </div>))}
+          {air.total > air.facilities.length && note(`${air.total - air.facilities.length} more not shown.`)}
+        </div>)}
+      {note('EPA ECHO. On-site turbines and backup generators are usually permitted under the campus’s or a power company’s name; “Synthetic minor” means the operator accepted limits to stay under major-source thresholds.')}
+    </>)}
+
+    {h3('NO₂ from orbit')}
+    {no2.configured === false && <p style={{ fontSize: 12, color: '#9aa4b2' }}>
+      Off: add a free NASA Earthdata token as <code>EARTHDATA_TOKEN</code> in <code>.devcontainer/.env</code> and restart the app.</p>}
+    {no2.error && <p style={{ fontSize: 12, color: '#ff7a59' }}>{no2.error}</p>}
+    {no2.configured && !no2.error && yrs.length === 0 && <p style={{ fontSize: 12, color: '#9aa4b2' }}>
+      {s.country === 'United States' ? 'Loading, or outside the product’s coverage.' : 'Only available for the continental US.'}</p>}
+    {yrs.length > 0 && (<>
+      <No2Chart years={yrs} />
+      <div style={{ fontSize: 10, color: '#9aa4b2', display: 'flex', gap: 12 }}>
+        <span><span style={{ color: '#ff7a59' }}>━</span> within 3 km</span>
+        <span><span style={{ color: '#9aa4b2' }}>╌</span> 15–30 km ring</span>
+      </div>
+      <table style={{ width: '100%', fontSize: 11, marginTop: 6 }}>
+        <thead><tr style={{ color: '#9aa4b2', textAlign: 'left' }}><th>Year</th><th>Campus</th><th>Ring</th><th>Excess</th></tr></thead>
+        <tbody>{yrs.map((y: any) => (
+          <tr key={y.year}><td>{y.year}</td><td>{y.site.toPrecision(3)}</td><td>{y.background.toPrecision(3)}</td>
+            <td style={{ color: (y.excess_pct ?? 0) > 10 ? '#ff7a59' : undefined }}>{y.excess_pct == null ? '—' : `${y.excess_pct > 0 ? '+' : ''}${y.excess_pct}%`}</td></tr>))}
+        </tbody>
+      </table>
+      {note(`Tropospheric NO₂ column${no2.units ? ` (${no2.units})` : ''}, yearly mean. NASA HAQAST oversampled Sentinel-5P TROPOMI, ~1 km. A rising excess over the ring points to a local source such as on-site turbines; roads and industry nearby also count.`)}
+    </>)}
+  </>);
+}
+
 const fmt = (v: any, digits = 0) => (v == null ? '—' : Number(v).toLocaleString(undefined, { maximumFractionDigits: digits }));
 const names = (xs?: any[]) => (xs && xs.length ? xs.map((x) => x.name + (x.confidence && x.confidence !== 'confident' ? ` (${x.confidence})` : '')).join(', ') : '—');
 
@@ -144,12 +234,20 @@ function Dossier({ id, onClose }: { id: string; onClose: () => void }) {
           <h3 style={{ fontSize: 13, fontWeight: 600, margin: '14px 0 6px' }}>Timeline (Epoch AI estimates)</h3>
           <PowerChart timeline={s.timeline} />
           <table style={{ width: '100%', fontSize: 11, marginTop: 6 }}>
-            <thead><tr style={{ color: '#9aa4b2', textAlign: 'left' }}><th>Date</th><th>Status</th><th>MW</th><th>H100e</th><th>$B</th><th>Notes</th></tr></thead>
-            <tbody>{s.timeline.map((t: any, i: number) => (
-              <tr key={i}><td>{t.date}</td><td>{t.status}</td><td>{fmt(t.power_mw)}</td><td>{fmt(t.h100e)}</td><td>{fmt(t.capex_usd_bn, 1)}</td><td>{t.notes || ''}</td></tr>))}
+            <thead><tr style={{ color: '#9aa4b2', textAlign: 'left' }}><th>Date</th><th>Status</th><th>MW</th><th>H100e</th><th>$B</th><th>Water</th></tr></thead>
+            <tbody>{s.timeline.map((t: any, i: number) => {
+              // Epoch's status is sometimes a sentence (often the same as the note): show it under the row.
+              const long = (t.status || '').length > 30;
+              const extra = [long ? t.status : null, t.notes && t.notes !== t.status ? t.notes : null]
+                .filter(Boolean).map((x: string) => x.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1'));   // markdown links -> their text
+              return (<Fragment key={i}>
+                <tr style={{ verticalAlign: 'top' }}><td style={{ whiteSpace: 'nowrap' }}>{t.date}</td><td>{long ? '—' : t.status}</td><td>{fmt(t.power_mw)}</td><td>{fmt(t.h100e)}</td><td>{fmt(t.capex_usd_bn, 1)}</td><td>{fmt(t.water_mgd, 2)}</td></tr>
+                {extra.map((x, k) => <tr key={k}><td colSpan={6} style={{ color: '#9aa4b2', paddingBottom: 4 }}>{x}</td></tr>)}
+              </Fragment>); })}
             </tbody>
           </table>
         </>)}
+        {s.source === 'epoch' && <Surroundings s={s} />}
         {s.sources?.length > 0 && (<>
           <h3 style={{ fontSize: 13, fontWeight: 600, margin: '14px 0 6px' }}>Sources</h3>
           <ul style={{ fontSize: 12, paddingLeft: 16, listStyle: 'disc' }}>
@@ -325,7 +423,7 @@ export default function AtlasPage() {
             loaded{status.refreshing ? ', fetching more…' : ''}
           </div>)}
         <div style={{ fontSize: 10, color: '#6b7280', marginTop: 8 }}>
-          Data: Epoch AI “AI data centers” (CC-BY 4.0) · © OpenStreetMap contributors (ODbL) · PeeringDB
+          Data: Epoch AI “AI data centers” (CC-BY 4.0) · © OpenStreetMap contributors (ODbL) · PeeringDB · WRI Aqueduct 4.0 (CC-BY 4.0) · EPA ECHO · NASA HAQAST / Copernicus Sentinel-5P
         </div>
       </div>
       {sel && <Dossier id={sel} onClose={() => setSel(null)} />}

@@ -390,6 +390,21 @@ def get(site_id: str) -> dict | None:
     return _sites.get(site_id)
 
 
+def ids(source: str) -> list[str]:
+    if not _sites:
+        _load()
+    return [i for i, s in _sites.items() if s["source"] == source]
+
+
+def dossier(site_id: str) -> dict | None:
+    """The full record, plus what surrounds an Epoch campus (water, air permits, NO2)."""
+    s = get(site_id)
+    if s and s["source"] == "epoch":
+        from . import surroundings
+        s = {**s, "surroundings": surroundings.for_site(site_id)}
+    return s
+
+
 def status() -> dict:
     if not _sites:
         _load()
@@ -424,6 +439,11 @@ async def refresh(force: bool = False) -> None:
             except Exception as e:  # noqa: BLE001
                 log.warning("geocoding failed: %s", e)
             _load()
+            from . import surroundings
+            try:
+                await surroundings.refresh()
+            except Exception as e:  # noqa: BLE001
+                log.warning("surroundings refresh failed: %s", e)
             await _fetch_osm(c)
             _load()
 

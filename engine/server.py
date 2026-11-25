@@ -108,7 +108,7 @@ async def datacenters_refresh():
 async def datacenters_site(site_id: str):
     """One site's full dossier record (ids look like epoch:colossus-2, osm:way/123, pdb:45)."""
     from . import datacenters
-    s = datacenters.get(site_id)
+    s = datacenters.dossier(site_id)
     if s is None:
         raise HTTPException(404, "unknown site")
     return s

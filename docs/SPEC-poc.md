@@ -47,6 +47,10 @@ One person (the repo owner) running it locally in the dev container. No accounts
 | EOX Sentinel-2 cloudless | Yearly cloud-free mosaics 2018–2025 (2017 is blank at site zoom), 10 m source, tiles to z16 | WMTS `tiles.maps.eox.at/wmts/1.0.0/s2cloudless-{year}_3857/default/g/{z}/{y}/{x}.jpg` | 2016 CC-BY 4.0, later years CC BY-NC-SA 4.0 (non-commercial: fine here); credit "Sentinel-2 cloudless – s2maps.eu by EOX IT Services GmbH (contains modified Copernicus Sentinel data)" | Loaded live in the browser |
 | Esri World Imagery | One sharp, undated current view | Tiles (already used by Osiris) | Esri terms; credit "Esri, Maxar, Earthstar Geographics" | Live |
 
+| WRI Aqueduct 4.0 | Baseline water stress, depletion and drought risk of each campus's river basin | Resource Watch public Carto SQL (`wri-rw.carto.com/api/v2/sql`), point-in-basin, keyless | CC-BY 4.0; credit WRI | Once per campus location |
+| EPA ECHO | Air-permitted facilities within 3 miles of each US campus; data centers (NAICS 518210) and power plants flagged | `echodata.epa.gov/echo/air_rest_services`, keyless; radius search plus the national 518210 and 221112 lists, since the radius search misses some (xAI's Colossus permit) | US public data | Weekly |
+| NASA HAQAST TROPOMI NO2 | Yearly tropospheric NO2 within 3 km of each US campus against a 15–30 km ring | `HAQ_TROPOMI_NO2_CONUS_A_L3` v2.4 (0.01°, 2019–), NASA cloud OPeNDAP; needs a free Earthdata token (`EARTHDATA_TOKEN`) | NASA open data; contains Copernicus Sentinel-5P data | New years only |
+
 Not used: commercial directories (datacentermap.com etc.): no free API, scraping prohibited.
 
 ## Data model
@@ -88,6 +92,22 @@ only. `GET /datacenters/{id}` returns the full record.
 - **Nominatim**: geocode only addresses not in `geocode.json`, 1 per second. If the full address fails,
   retry with city + country and mark it approximate.
 - A source that fails never empties the map: the last good cache stays.
+
+## Surroundings (added after the first PoC review)
+
+Each Epoch campus's dossier also shows what surrounds it (`engine/surroundings.py`, cached in
+`runs/datacenters/surroundings/`):
+
+- **Water**: the campus's water use from Epoch's timeline, and its river basin's water stress.
+- **Air permits** (US): nearby air-permitted facilities, data centers and power plants first, each
+  linked to its ECHO facility report. Permits show what a site may emit, not what it does.
+- **NO2 from orbit** (continental US): the yearly excess of NO2 at the campus over its
+  surroundings, so regional trends cancel. A rising excess suggests a local source such as on-site
+  turbines, though roads and nearby industry count too. Off until `EARTHDATA_TOKEN` is set.
+
+Electricity prices were considered and left out: retail rates are set per utility, not per
+neighborhood, and the data center effect is spread across whole grids and delayed by rate cases.
+Wholesale prices at grid nodes (PJM first) are the better signal for a later phase.
 
 ## UI: `/atlas`
 
