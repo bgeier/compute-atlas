@@ -18,6 +18,12 @@ The app doesn't forecast when it starts (a local model keeps the GPU busy for mi
 deck shows the last forecasts until you press **Predict**. `BOOT_FORECAST=true` in `.env`
 restores upstream's forecast-on-start.
 
+Osiris runs as a production build: `run-app.sh` builds it on start (skipped when no source
+changed) and serves it with `next start`, so pages load in well under a second. After editing
+files in `integrations/osiris/`, restart the app to rebuild. For instant reloads while editing,
+set `OSIRIS_MODE=dev` in `.env` (slower first loads; use `localhost`, not `127.0.0.1`). If the
+build fails, the app falls back to the dev server and says so in the logs.
+
 ## What runs where
 
 | Where | What |

@@ -30,6 +30,8 @@ a fork of `jangles-byte/Pythia`: `origin` is the fork, `upstream` is the origina
 1. Files under `integrations/osiris/` are copied over Osiris, overwriting any edit made in `vendor/`. Edit them in `integrations/osiris/`.
 2. Edits to Osiris's own files live in `.devcontainer/osiris-overlay.patch`. After editing those files in `vendor/osiris`, regenerate the patch with the command in `.devcontainer/README.md` and add any newly edited file to that command.
 
+Osiris is served as a production build (`OSIRIS_MODE=prod`), so a UI change shows up only after `.devcontainer/compose up -d app` rebuilds it. `OSIRIS_MODE=dev` in `.devcontainer/.env` gives hot reload instead.
+
 ## Dev container
 
 - The `app` service starts the engine (:8088) and Osiris (:3000 in the container, :3010 on the Mac) by itself from `.devcontainer/run-app.sh`. Don't start a second copy.
