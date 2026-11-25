@@ -40,10 +40,10 @@ One person (the repo owner) running it locally in the dev container. No accounts
 
 | Source | What | Access | License / terms | Refresh |
 |---|---|---|---|---|
-| Epoch AI "AI data centers" | 96 large AI campuses: owner, users, power, H100e, capital cost, chips, investors, builders, energy companies, sources, timeline | CSV: `epoch.ai/data/data_centers/data_centers.csv` and `data_center_timelines.csv` | CC-BY 4.0; credit "Epoch AI, 'AI data centers'" | Weekly |
+| Epoch AI "AI data centers" | 96 large AI campuses: owner, users, power, H100e, capital cost, chips, investors, builders, energy companies, sources, timeline | CSV: `epoch.ai/data/data_centers/data_centers.csv` and `data_center_timelines.csv`; a point and dated notes per campus from the props embedded in `epoch.ai/data/ai-data-centers/map` | CC-BY 4.0; credit "Epoch AI, 'AI data centers'" | Weekly |
 | OpenStreetMap | Data center buildings and sites worldwide, often with `operator` | Overpass API, regional queries, `nwr[telecom=data_center]` and `nwr[building=data_center]`, `out center tags` | ODbL; credit "© OpenStreetMap contributors" | Weekly |
 | PeeringDB | ~5.9k colocation facilities with lat/lng | `peeringdb.com/api/fac` (keyless) | PeeringDB AUP; credit PeeringDB | Weekly |
-| Nominatim | Geocoding Epoch's street addresses | `nominatim.openstreetmap.org/search`, max 1 request/s, identifying User-Agent, results cached forever | ODbL | Only new addresses |
+| Nominatim | Geocoding Epoch's street addresses, only for campuses Epoch's map has no point for | `nominatim.openstreetmap.org/search`, max 1 request/s, identifying User-Agent, results cached forever | ODbL | Only new addresses |
 | EOX Sentinel-2 cloudless | Yearly cloud-free mosaics 2018–2025 (2017 is blank at site zoom), 10 m source, tiles to z16 | WMTS `tiles.maps.eox.at/wmts/1.0.0/s2cloudless-{year}_3857/default/g/{z}/{y}/{x}.jpg` | 2016 CC-BY 4.0, later years CC BY-NC-SA 4.0 (non-commercial: fine here); credit "Sentinel-2 cloudless – s2maps.eu by EOX IT Services GmbH (contains modified Copernicus Sentinel data)" | Loaded live in the browser |
 | Esri World Imagery | One sharp, undated current view | Tiles (already used by Osiris) | Esri terms; credit "Esri, Maxar, Earthstar Geographics" | Live |
 
@@ -61,7 +61,7 @@ Site
   operator      owner/operator as given by the source
   users         list (Epoch only), each with a confidence tag (#confident, #likely, #speculative)
   country, address
-  lat, lon      from the source, or geocoded (with geocode_quality: exact | approximate | failed)
+  lat, lon      from the source, or Epoch's map, or geocoded (geocode_quality: epoch | exact | approximate | failed)
   power_mw, h100e, capex_usd_bn            (Epoch only)
   chips, investors, builders, energy        (Epoch only)
   status        operational | under construction | planned | unknown
@@ -81,6 +81,10 @@ only. `GET /datacenters/{id}` returns the full record.
 - **Overpass**: the public servers were at capacity during the spike. Query by region boxes
   (continents split into tiles), one at a time, with exponential backoff and a polite User-Agent; keep
   the last good result per region if a refresh fails.
+- **Epoch locations**: take each campus's point from Epoch's map page. During the PoC, geocoding
+  the addresses put 28 of 96 at city level and three thousands of km off, while the map page has a
+  point for all 96. The page is not a documented API, so if its layout changes the last cache stays
+  and geocoding covers new campuses.
 - **Nominatim**: geocode only addresses not in `geocode.json`, 1 per second. If the full address fails,
   retry with city + country and mark it approximate.
 - A source that fails never empties the map: the last good cache stays.
@@ -105,7 +109,7 @@ only. `GET /datacenters/{id}` returns the full record.
 
 ## Acceptance criteria
 
-1. `/atlas` shows all 96 Epoch campuses, with at least 85 placed on the map from geocoding.
+1. `/atlas` shows all 96 Epoch campuses, all placed on the map (from Epoch's own points).
 2. At least one OSM region (Northern Virginia) and all PeeringDB facilities are on the map; more
    OSM regions fill in as Overpass allows.
 3. Clicking an Epoch campus (e.g. Colossus 2, Memphis) shows its facts, timeline, sources and 8 yearly
@@ -115,7 +119,8 @@ only. `GET /datacenters/{id}` returns the full record.
 
 ## Risks
 
-- **Geocoding**: some Epoch addresses are vague ("near X"), so some dots will be approximate or missing.
+- **Locations**: Epoch's map page is scraped, not an API; a layout change falls back to geocoding,
+  whose dots are often approximate.
 - **Overpass capacity**: global coverage may take several refreshes to fill in.
 - **Licenses**: Sentinel-2 cloudless 2017+ is non-commercial; fine for personal use, but it needs
   revisiting if this ever becomes a product.

@@ -110,7 +110,8 @@ function Dossier({ id, onClose }: { id: string; onClose: () => void }) {
         {s.users && row('Users', names(s.users))}
         {row('Country', s.country || '—')}
         {row('Address', s.address || '—')}
-        {s.source === 'epoch' && row('Location', s.geocode_quality === 'exact' ? 'geocoded from address'
+        {s.source === 'epoch' && row('Location', s.geocode_quality === 'epoch' ? "Epoch AI's map"
+          : s.geocode_quality === 'exact' ? 'geocoded from address'
           : s.geocode_quality === 'approximate' ? 'approximate (city level)' : 'not found')}
         {s.source === 'epoch' && (<>
           {row('Power', `${fmt(s.power_mw)} MW`)}
@@ -143,9 +144,9 @@ function Dossier({ id, onClose }: { id: string; onClose: () => void }) {
           <h3 style={{ fontSize: 13, fontWeight: 600, margin: '14px 0 6px' }}>Timeline (Epoch AI estimates)</h3>
           <PowerChart timeline={s.timeline} />
           <table style={{ width: '100%', fontSize: 11, marginTop: 6 }}>
-            <thead><tr style={{ color: '#9aa4b2', textAlign: 'left' }}><th>Date</th><th>Status</th><th>MW</th><th>H100e</th><th>$B</th></tr></thead>
+            <thead><tr style={{ color: '#9aa4b2', textAlign: 'left' }}><th>Date</th><th>Status</th><th>MW</th><th>H100e</th><th>$B</th><th>Notes</th></tr></thead>
             <tbody>{s.timeline.map((t: any, i: number) => (
-              <tr key={i}><td>{t.date}</td><td>{t.status}</td><td>{fmt(t.power_mw)}</td><td>{fmt(t.h100e)}</td><td>{fmt(t.capex_usd_bn, 1)}</td></tr>))}
+              <tr key={i}><td>{t.date}</td><td>{t.status}</td><td>{fmt(t.power_mw)}</td><td>{fmt(t.h100e)}</td><td>{fmt(t.capex_usd_bn, 1)}</td><td>{t.notes || ''}</td></tr>))}
             </tbody>
           </table>
         </>)}

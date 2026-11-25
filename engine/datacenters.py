@@ -2,7 +2,8 @@
 
 Sources (see docs/SPEC-poc.md):
   epoch      Epoch AI "AI data centers" (CC-BY 4.0): large AI campuses with rich facts + timeline.
-             Street addresses only, so they are geocoded with Nominatim (cached forever).
+             Locations come from the points on Epoch's own map page; a campus missing there is
+             geocoded from its street address with Nominatim (cached forever).
   osm        OpenStreetMap data centers via Overpass, queried region by region with backoff.
   peeringdb  PeeringDB colocation facilities.
 
@@ -13,6 +14,7 @@ from __future__ import annotations
 
 import asyncio
 import csv
+import html
 import io
 import json
 import logging
@@ -32,6 +34,7 @@ MAX_AGE = 7 * 86400
 
 EPOCH_SITES = "https://epoch.ai/data/data_centers/data_centers.csv"
 EPOCH_TIMELINES = "https://epoch.ai/data/data_centers/data_center_timelines.csv"
+EPOCH_MAP = "https://epoch.ai/data/ai-data-centers/map"
 PEERINGDB = "https://www.peeringdb.com/api/fac?depth=0"
 NOMINATIM = "https://nominatim.openstreetmap.org/search"
 OVERPASS = ["https://overpass-api.de/api/interpreter",
@@ -179,11 +182,47 @@ async def _fetch_epoch(c: httpx.AsyncClient) -> None:
     log.info("epoch: %d campuses", len(out))
 
 
+_ISLAND = re.compile(r'<astro-island[^>]*?component-url="[^"]*SearchFilterMap[^"]*"[^>]*?props="([^"]*)"')
+
+
+def _astro(v):
+    """Undo Astro's island-prop encoding: every value is [kind, value]; 0 = plain, 1 = array."""
+    if isinstance(v, list) and len(v) == 2 and isinstance(v[0], int):
+        kind, x = v
+        if kind == 1 and isinstance(x, list):
+            return [_astro(i) for i in x]
+        return _astro(x) if isinstance(x, dict) else x
+    if isinstance(v, dict):
+        return {k: _astro(x) for k, x in v.items()}
+    return v
+
+
+async def _fetch_epoch_map(c: httpx.AsyncClient) -> None:
+    """Epoch's map page embeds a point and dated notes per campus; far better than geocoding."""
+    page = (await c.get(EPOCH_MAP)).raise_for_status().text
+    m = _ISLAND.search(page)
+    if not m:
+        raise ValueError("no SearchFilterMap data on the Epoch map page (layout changed?)")
+    out = {}
+    for d in _astro(json.loads(html.unescape(m.group(1)))).get("dataCenters", []):
+        ll = d.get("lngLat") or []
+        if not d.get("id") or len(ll) != 2 or not all(isinstance(x, (int, float)) for x in ll):
+            continue
+        out[d["id"]] = {"lat": float(ll[1]), "lon": float(ll[0]),
+                        "notes": {t["date"]: t["notes"] for t in d.get("timeline") or []
+                                  if isinstance(t, dict) and t.get("date") and t.get("notes")}}
+    if not out:
+        raise ValueError("Epoch map page had no campus points")
+    _write("epoch_map.json", {"fetched_at": time.time(), "sites": out})
+    log.info("epoch map: %d campus points", len(out))
+
+
 async def _geocode_epoch(c: httpx.AsyncClient) -> None:
-    """Nominatim, 1 request/s, each address once (results kept forever)."""
+    """Nominatim for campuses Epoch's map has no point for: 1 request/s, each address once."""
     cache: dict = _read("geocode.json", {})
     epoch = _read("epoch.json", {}).get("sites", [])
-    todo = [s for s in epoch if s.get("address") and s["address"] not in cache]
+    pts = _read("epoch_map.json", {}).get("sites", {})
+    todo = [s for s in epoch if s["name"] not in pts and s.get("address") and s["address"] not in cache]
     for s in todo:
         addr = s["address"]
         tries = [(addr, "exact")]
@@ -307,8 +346,15 @@ async def _fetch_osm(c: httpx.AsyncClient) -> None:
 def _load() -> None:
     sites: dict[str, dict] = {}
     geo = _read("geocode.json", {})
+    pts = _read("epoch_map.json", {}).get("sites", {})
     for s in _read("epoch.json", {}).get("sites", []):
-        g = geo.get(s.get("address") or "", {})
+        p = pts.get(s["name"])
+        if p:
+            notes = p.get("notes") or {}
+            g = {"lat": p["lat"], "lon": p["lon"], "quality": "epoch"}
+            s = {**s, "timeline": [{**t, "notes": notes.get(t["date"])} for t in s.get("timeline") or []]}
+        else:
+            g = geo.get(s.get("address") or "", {})
         s = {**s, "lat": g.get("lat"), "lon": g.get("lon"),
              "geocode_quality": g.get("quality", "pending" if s.get("address") else "failed")}
         sites[s["id"]] = s
@@ -365,7 +411,8 @@ async def refresh(force: bool = False) -> None:
     async with _lock:
         async with httpx.AsyncClient(verify=HTTPX_VERIFY, timeout=60, headers={"User-Agent": UA},
                                      follow_redirects=True) as c:
-            for name, step in (("epoch.json", _fetch_epoch), ("peeringdb.json", _fetch_peeringdb)):
+            for name, step in (("epoch.json", _fetch_epoch), ("epoch_map.json", _fetch_epoch_map),
+                               ("peeringdb.json", _fetch_peeringdb)):
                 if force or _stale(name):
                     try:
                         await step(c)
