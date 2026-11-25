@@ -1,7 +1,8 @@
 """The Oracle — feeds a world snapshot to the local LLM and gets back predictions.
 
 Uses MiroFish's configured model (local Ollama by default), OpenAI chat format.
-No Zep, no cloud, no cost.
+No Zep, no cloud, no cost. LLM_PROVIDER=anthropic switches to the Claude API instead,
+under the daily spend cap in budget.py.
 """
 from __future__ import annotations
 
@@ -46,8 +47,22 @@ class Oracle:
         self.base = CONFIG.llm_base_url.rstrip("/")
         self.key = CONFIG.llm_api_key
         self.model = CONFIG.llm_model
+        self.provider = CONFIG.llm_provider
+        self._claude = None
+
+    def _claude_client(self):
+        if self._claude is None:
+            import anthropic   # only needed for LLM_PROVIDER=anthropic
+            self._claude = anthropic.AsyncAnthropic(timeout=CONFIG.request_timeout)  # key: ANTHROPIC_API_KEY
+        return self._claude
 
     async def health(self) -> bool:
+        if self.provider == "anthropic":
+            try:
+                await self._claude_client().models.retrieve(self.model)
+                return True
+            except Exception:  # noqa: BLE001
+                return False
         try:
             async with httpx.AsyncClient(verify=HTTPX_VERIFY, timeout=5) as c:
                 r = await c.get(f"{self.base}/models", headers={"Authorization": f"Bearer {self.key}"})
@@ -57,6 +72,11 @@ class Oracle:
 
     async def list_models(self) -> list[str]:
         """Scan the LLM backend (Ollama) for installed models."""
+        if self.provider == "anthropic":
+            try:
+                return sorted([m.id async for m in self._claude_client().models.list()])
+            except Exception:  # noqa: BLE001
+                return [self.model]
         try:
             async with httpx.AsyncClient(verify=HTTPX_VERIFY, timeout=8) as c:
                 r = await c.get(f"{self.base}/models", headers={"Authorization": f"Bearer {self.key}"})
@@ -99,6 +119,8 @@ class Oracle:
         return await self._complete([{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}], 1400)
 
     async def _complete(self, messages: list[dict], max_tokens: int = 900, model: str | None = None) -> str:
+        if self.provider == "anthropic":
+            return await self._complete_claude(messages, max_tokens, model or self.model)
         body = {"model": model or self.model, "messages": messages, "temperature": CONFIG.temperature, "max_tokens": max_tokens}
         async with httpx.AsyncClient(verify=HTTPX_VERIFY, timeout=CONFIG.request_timeout) as c:
             r = await c.post(f"{self.base}/chat/completions", json=body,
@@ -110,6 +132,31 @@ class Oracle:
             # budget was spent on CoT, `content` comes back empty — fall back to
             # `reasoning` so JSON extraction still has something to parse.
             return (msg.get("content") or "").strip() or (msg.get("reasoning") or "")
+
+    async def _complete_claude(self, messages: list[dict], max_tokens: int, model: str) -> str:
+        """Claude API path. Counts every call against the daily budget (engine/budget.py)."""
+        from . import budget
+        budget.check()
+        system = "\n\n".join(m["content"] for m in messages if m["role"] == "system")
+        convo = [{"role": m["role"], "content": m["content"]} for m in messages if m["role"] != "system"]
+        while convo and convo[0]["role"] != "user":   # the API wants the user to speak first
+            convo.pop(0)
+        kwargs: dict = {"system": system} if system else {}
+        if model.startswith("claude-haiku"):
+            # Haiku 5.5 may skip thinking: the whole token budget goes to the JSON answer.
+            kwargs["thinking"] = {"type": "disabled"}
+        else:
+            # Newer Opus/Sonnet can't turn thinking off; keep it short and leave room for it.
+            kwargs["output_config"] = {"effort": "low"}
+            max_tokens += 4000
+        # No temperature: current Claude models reject sampling parameters.
+        resp = await self._claude_client().messages.create(
+            model=model, max_tokens=max_tokens, messages=convo, **kwargs)
+        budget.record(model, resp.usage.input_tokens, resp.usage.output_tokens)
+        if resp.stop_reason == "refusal":
+            log.warning("%s declined the request", model)
+            return ""
+        return "".join(b.text for b in resp.content if b.type == "text").strip()
 
     async def chat(self, question: str, brief, predictions, history=None,
                    persona: tuple[str, str] | None = None, model: str | None = None) -> str:

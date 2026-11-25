@@ -40,7 +40,10 @@ async def lifespan(app: FastAPI):
             await asyncio.sleep(2)
         await asyncio.sleep(4)
         await refresh_world()              # populate live events immediately (for agents/chat)
-        await run_prediction(trigger="boot")
+        if CONFIG.boot_forecast:
+            await run_prediction(trigger="boot")
+        else:
+            log.info("boot forecast off (BOOT_FORECAST); showing the last forecasts until Predict")
 
     asyncio.create_task(_boot())
     yield
@@ -75,6 +78,13 @@ async def network_guard(request: Request, call_next):
         if not (same_origin or allowed):
             return JSONResponse({"error": "origin not allowed", "hint": "set ENGINE_CORS_ORIGINS"}, status_code=403)
     return await call_next(request)
+
+
+@app.get("/spend")
+async def spend():
+    """Today's LLM spend (UTC day) against LLM_DAILY_BUDGET_USD. Only the anthropic provider costs money."""
+    from . import budget
+    return budget.status()
 
 
 @app.get("/health")
@@ -330,8 +340,12 @@ async def chat(payload: dict = Body(...)):
             STATE.set_world(brief)
         except Exception:  # noqa: BLE001
             brief = None
-    answer = await oracle.chat(msg, brief, STATE.predictions, payload.get("history", []),
-                               persona=persona, model=model)
+    from .budget import BudgetExceeded
+    try:
+        answer = await oracle.chat(msg, brief, STATE.predictions, payload.get("history", []),
+                                   persona=persona, model=model)
+    except BudgetExceeded as e:
+        answer = f"PYTHIA is paused: {e}"
     return {"answer": answer, "persona": persona[0] if persona else None}
 
 

@@ -5,7 +5,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-if ! curl -s -o /dev/null --max-time 3 "${LLM_BASE_URL%/}/models"; then
+if [ "${LLM_PROVIDER:-openai}" != anthropic ] && ! curl -s -o /dev/null --max-time 3 "${LLM_BASE_URL%/}/models"; then
   echo "[pythia] Ollama not reachable at $LLM_BASE_URL. Open the Ollama app on your Mac."
 fi
 

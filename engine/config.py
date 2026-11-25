@@ -83,6 +83,11 @@ class Config:
     llm_base_url: str = field(default_factory=lambda: os.environ.get("LLM_BASE_URL") or _MF.get("LLM_BASE_URL") or "http://localhost:11434/v1")
     llm_api_key: str = field(default_factory=lambda: os.environ.get("LLM_API_KEY") or _MF.get("LLM_API_KEY") or "ollama")
     llm_model: str = field(default_factory=lambda: os.environ.get("LLM_MODEL") or _MF.get("LLM_MODEL_NAME") or "llama3.1")
+    # "openai" = any OpenAI-compatible server (Ollama, LM Studio...); "anthropic" = the Claude
+    # API via the anthropic SDK (key from ANTHROPIC_API_KEY; LLM_BASE_URL is ignored).
+    llm_provider: str = field(default_factory=lambda: os.environ.get("LLM_PROVIDER", "openai").strip().lower())
+    # Daily spend cap in USD for the anthropic provider (0 = no cap). See engine/budget.py.
+    llm_daily_budget_usd: float = field(default_factory=lambda: _f("LLM_DAILY_BUDGET_USD", 1.0))
     temperature: float = field(default_factory=lambda: _f("ORACLE_TEMPERATURE", 0.5))
     request_timeout: int = field(default_factory=lambda: _i("ORACLE_TIMEOUT_SEC", 180))
 
@@ -90,6 +95,8 @@ class Config:
     horizons: list[str] = field(default_factory=lambda: [h.strip() for h in os.environ.get("HORIZONS", "24h,week,month,year").split(",") if h.strip()])
     predictions_per_horizon: int = field(default_factory=lambda: _i("PREDICTIONS_PER_HORIZON", 3))
     loop_interval_sec: int = field(default_factory=lambda: _i("LOOP_INTERVAL_SEC", 900))
+    # forecast as soon as the engine starts; off = wait for Predict (a local model is busy for minutes)
+    boot_forecast: bool = field(default_factory=lambda: _b("BOOT_FORECAST", True))
     sense_interval_sec: int = field(default_factory=lambda: _i("SENSE_INTERVAL_SEC", 180))
     # max events kept per sensing pass after salience-ranking. Higher = quieter domains
     # (space weather, Green disaster alerts) survive the cut and stay visible to agents.
@@ -136,8 +143,10 @@ class Config:
     def summary(self) -> dict:
         return {
             "osiris_url": self.osiris_url,
-            "llm_base_url": self.llm_base_url,
+            "llm_provider": self.llm_provider,
+            "llm_base_url": self.llm_base_url if self.llm_provider != "anthropic" else None,
             "llm_model": self.llm_model,
+            "llm_daily_budget_usd": self.llm_daily_budget_usd if self.llm_provider == "anthropic" else None,
             "horizons": self.horizons,
             "loop_interval_sec": self.loop_interval_sec,
             "event_cap": self.event_cap,

@@ -79,6 +79,9 @@ services:
       LLM_BASE_URL: ${LLM_BASE_URL:-http://host.docker.internal:11434/v1}
       LLM_API_KEY: ${LLM_API_KEY:-ollama}
       LLM_MODEL: ${LLM_MODEL:-qwen3:14b}
+      # Don't forecast on every start: it keeps the Mac's GPU busy for minutes. Press Predict
+      # in the deck instead, or set BOOT_FORECAST=true in .env.
+      BOOT_FORECAST: ${BOOT_FORECAST:-false}
       # No ~/MiroFish inside the container; point the fallback somewhere empty.
       MIROFISH_DIR: /nonexistent
     volumes: *workspace

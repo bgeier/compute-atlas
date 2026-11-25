@@ -14,6 +14,10 @@ Then open **http://localhost:3010** (use `localhost`: Next's dev server rejects 
 Press **PYTHIA** at the bottom for the oracle deck, or **ASK** to chat. The engine API and
 its docs are at http://localhost:8088/docs.
 
+The app doesn't forecast when it starts (a local model keeps the GPU busy for minutes); the
+deck shows the last forecasts until you press **Predict**. `BOOT_FORECAST=true` in `.env`
+restores upstream's forecast-on-start.
+
 ## What runs where
 
 | Where | What |
@@ -70,3 +74,21 @@ git -C vendor/osiris diff -- src/app/page.tsx src/app/api/proxy-tiles/route.ts s
 ```
 
 Logs: `.devcontainer/compose logs -f app`.
+
+## Using Claude instead of Ollama
+
+Uncomment the Claude block in `.devcontainer/.env` (`LLM_PROVIDER=anthropic`,
+`LLM_MODEL=claude-haiku-5-5`, `ANTHROPIC_API_KEY`, `LLM_DAILY_BUDGET_USD`) and restart the app.
+A forecast then takes seconds, costs about a cent with Haiku, and leaves the GPU alone. Feed
+text and your ASK questions go to Anthropic.
+
+Spend is capped two ways:
+
+- **Engine (soft):** each call's token usage is priced and added to `runs/spend.json`. Once the
+  day's total reaches `LLM_DAILY_BUDGET_USD` (default 1.00), the engine stops calling Claude
+  until 00:00 UTC: forecasts fail with "daily LLM budget reached" and ASK answers with it. Calls
+  already running finish, so it can overshoot by a few cents. See `curl -s localhost:8088/spend`.
+- **Anthropic (hard):** make the key in its own Console workspace with a monthly spend limit,
+  and leave credit auto-reload off.
+
+The key only reaches the `app` container, not the dev container where agents run.
