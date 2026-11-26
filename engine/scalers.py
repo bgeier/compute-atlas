@@ -266,6 +266,7 @@ def summary() -> dict:
                 r["mw_per_10bn_borrowed_ttm"] = round(10 * mw / (last - first), 1) if last - first > 1 else None
         out["scalers"][name] = {"sec": bool(sec), "entity": (sec or {}).get("entity"),
                                 "campuses": len(mine), "quarters": rows, "environment": _env(mine)}
+    out["scorecard"] = scorecard(out["scalers"])
     return out
 
 
@@ -273,3 +274,103 @@ async def refresh() -> None:
     async with httpx.AsyncClient(timeout=120, follow_redirects=True, verify=dc.HTTPX_VERIFY,
                                  headers={"User-Agent": dc.UA}) as c:
         await _fetch_sec(c)
+
+
+# ── scorecard: rank product over metric families ──────────────────────────────
+# Each metric ranks the SEC filers (1 = best, ties share the mean rank). A family's score is the
+# geometric mean of its metrics' ranks; the overall score is the geometric mean of the family
+# scores, so families count equally however many metrics they hold. Ranks are scale-free, so one
+# outlier (a tripled debt load) can't swamp the rest.
+FAMILIES = [
+    ("Build", [("mw_added_ttm", "MW added", "high"), ("power_growth_pct", "Power growth %", "high")]),
+    ("Capital efficiency", [("mw_per_10bn_capex", "MW per $10B capex", "high"),
+                            ("mw_per_10bn_borrowed", "MW per $10B new borrowing", "high")]),
+    ("Balance-sheet strain", [("borrowed_growth_pct", "Debt + leases growth %", "low"),
+                              ("interest_growth_pct", "Interest expense growth %", "low")]),
+    ("Environment", [("gw_high_stress_share_pct", "% of GW in high-stress basins", "low"),
+                     ("no2_excess_pct", "Mean NO₂ excess %", "low")]),
+]
+
+
+def _ranks(vals: dict[str, float | None], better: str) -> dict[str, float]:
+    have = sorted(((v, k) for k, v in vals.items() if v is not None), reverse=(better == "high"))
+    out, i = {}, 0
+    while i < len(have):
+        j = i
+        while j + 1 < len(have) and have[j + 1][0] == have[i][0]:
+            j += 1
+        for _, k in have[i:j + 1]:
+            out[k] = (i + j) / 2 + 1
+        i = j + 1
+    return out
+
+
+def _gmean(xs: list[float]) -> float | None:
+    import math
+    return round(math.exp(sum(math.log(x) for x in xs) / len(xs)), 2) if xs else None
+
+
+def _metrics(sc: dict) -> dict | None:
+    rows = [r for r in sc["quarters"] if not r["projected"]]
+    idx = next((i for i in range(len(rows) - 1, -1, -1) if rows[i].get("capex_ttm_bn") is not None), None)
+    if idx is None or idx < 8:
+        return None
+    r, ago = rows[idx], rows[idx - 4]
+    interest_now = [x.get("interest_bn") for x in rows[idx - 3: idx + 1]]
+    interest_then = [x.get("interest_bn") for x in rows[idx - 7: idx - 3]]
+    borrowed = r.get("borrowed_ttm_bn")
+    env = next((e for e in reversed(sc["environment"]) if e["gw_online"]), None)
+    no2 = next((e["no2_excess_pct_mean"] for e in reversed(sc["environment"]) if e["no2_excess_pct_mean"] is not None), None)
+    m = {
+        "quarter": r["q"],
+        "mw_added_ttm": r.get("mw_added_ttm"),
+        "power_growth_pct": round(100 * (r["power_mw"] - ago["power_mw"]) / ago["power_mw"], 1) if ago["power_mw"] else None,
+        "mw_per_10bn_capex": r.get("mw_per_10bn_capex_ttm"),
+        # Building while borrowing nothing (or paying down) is the best case, not a missing ratio.
+        "mw_per_10bn_borrowed": (r.get("mw_per_10bn_borrowed_ttm") if borrowed is not None and borrowed > 1
+                                 else (float("inf") if borrowed is not None and (r.get("mw_added_ttm") or 0) > 0 else None)),
+        "borrowed_growth_pct": (round(100 * borrowed / ago["borrowed_bn"], 1)
+                                if borrowed is not None and ago.get("borrowed_bn") else None),
+        "interest_growth_pct": (round(100 * (sum(interest_now) / sum(interest_then) - 1), 1)
+                                if all(x is not None for x in interest_now + interest_then) and sum(interest_then) > 0 else None),
+        "gw_high_stress_share_pct": round(100 * env["gw_high_water_stress"] / env["gw_online"], 1) if env else None,
+        "no2_excess_pct": no2,
+    }
+    return m
+
+
+def scorecard(scalers: dict) -> dict:
+    who = {n: m for n, s in scalers.items() if n != "All" and s["sec"] and (m := _metrics(s))}
+    names = list(who)
+    fam_scores: dict[str, dict[str, float | None]] = {n: {} for n in names}
+    metric_ranks: dict[str, dict[str, float]] = {}
+    for fam, metrics in FAMILIES:
+        per = {n: [] for n in names}
+        for key, _, better in metrics:
+            rk = _ranks({n: who[n][key] for n in names}, better)
+            metric_ranks[key] = rk
+            for n, v in rk.items():
+                per[n].append(v)
+        for n in names:
+            fam_scores[n][fam] = _gmean(per[n])
+
+    def overall(n: str, skip: str | None = None) -> float | None:
+        return _gmean([v for f, v in fam_scores[n].items() if v is not None and f != skip])
+
+    table = []
+    for n in names:
+        alt = []
+        for fam, _ in FAMILIES:                       # position when each family is left out
+            order = sorted(names, key=lambda x: overall(x, fam) or 99)
+            alt.append(order.index(n) + 1)
+        table.append({"scaler": n, "overall": overall(n), "families": fam_scores[n],
+                      "metrics": {k: (None if v == float("inf") else v) for k, v in who[n].items()},
+                      "paid_down": who[n]["mw_per_10bn_borrowed"] == float("inf"),
+                      "ranks": {k: metric_ranks[k].get(n) for k in metric_ranks},
+                      "position_range": [min(alt), max(alt)]})
+    table.sort(key=lambda x: x["overall"] or 99)
+    for i, t in enumerate(table):
+        t["position"] = i + 1
+    return {"families": [{"name": f, "metrics": [{"key": k, "label": l, "better": b} for k, l, b in ms]}
+                         for f, ms in FAMILIES],
+            "rows": table}

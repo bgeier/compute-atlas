@@ -373,14 +373,18 @@ def _load() -> None:
 def geojson() -> dict:
     if not _sites:
         _load()
+    from . import surroundings
+    cells = _read("surroundings/water_cells.json", {})
     feats = []
     for s in _sites.values():
         if s.get("lat") is None or s.get("lon") is None:
             continue
+        ws, wr = surroundings.water_of(s["lat"], s["lon"], cells)
         feats.append({"type": "Feature",
                       "geometry": {"type": "Point", "coordinates": [round(s["lon"], 5), round(s["lat"], 5)]},
-                      "properties": {k: s.get(k) for k in ("id", "source", "name", "operator", "country",
-                                                           "power_mw", "status")}})
+                      "properties": {**{k: s.get(k) for k in ("id", "source", "name", "operator", "country",
+                                                              "power_mw", "status")},
+                                     "ws": ws, "wr": wr}})   # water stress / overall water risk, 0-4
     return {"type": "FeatureCollection", "features": feats}
 
 
@@ -388,6 +392,12 @@ def get(site_id: str) -> dict | None:
     if not _sites:
         _load()
     return _sites.get(site_id)
+
+
+def all_sites() -> list[dict]:
+    if not _sites:
+        _load()
+    return list(_sites.values())
 
 
 def ids(source: str) -> list[str]:

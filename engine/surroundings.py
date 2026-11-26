@@ -89,6 +89,51 @@ async def _water(c: httpx.AsyncClient) -> None:
         log.info("water: looked up %d campuses", len(todo))
 
 
+# Every site on the map (OSM and PeeringDB too), for the water filter: baseline water stress and
+# Aqueduct's overall water risk, both 0 (low) to 4 (extremely high), -1 arid and low water use.
+# Looked up per ~1 km cell, 400 cells per query.
+WATER_BATCH = 400
+
+
+def cell(lat: float, lon: float) -> str:
+    return f"{lat:.2f},{lon:.2f}"
+
+
+async def _water_cells(c: httpx.AsyncClient) -> None:
+    cells: dict = dc._read("surroundings/water_cells.json", {})
+    todo = sorted({cell(s["lat"], s["lon"]) for s in dc.all_sites() if s.get("lat") is not None} - set(cells))
+    for i in range(0, len(todo), WATER_BATCH):
+        batch = todo[i:i + WATER_BATCH]
+        pts = []
+        for k, key in enumerate(batch):
+            lat, lon = (float(x) for x in key.split(","))
+            pts.append(f"({k},ST_SetSRID(ST_Point({lon:.2f},{lat:.2f}),4326))")
+        q = (f"WITH p(i, g) AS (VALUES {','.join(pts)}) "
+             "SELECT p.i, w.bws_cat, w.w_awr_def_tot_cat FROM p "
+             "JOIN wat_050_aqueduct_baseline_water_stress b ON ST_Intersects(b.the_geom, p.g) "
+             "JOIN LATERAL (SELECT bws_cat, w_awr_def_tot_cat FROM water_risk_indicators_annual w "
+             "WHERE w.pfaf_id = b.pfaf_id LIMIT 1) w ON true")
+        try:
+            r = await c.post(CARTO, data={"q": q})
+            rows = r.raise_for_status().json().get("rows")
+        except (httpx.HTTPError, ValueError) as e:
+            log.warning("water cells batch failed: %s", e)
+            break                              # try the rest next refresh
+        got = {row["i"]: row for row in rows or []}
+        for k, key in enumerate(batch):        # a cell with no basin (offshore) is stored as unknown
+            row = got.get(k, {})
+            cat = lambda v: int(v) if isinstance(v, (int, float)) and v >= -1 else None  # noqa: E731
+            cells[key] = [cat(row.get("bws_cat")), cat(row.get("w_awr_def_tot_cat"))]
+        dc._write("surroundings/water_cells.json", cells)
+        log.info("water cells: %d/%d", min(i + WATER_BATCH, len(todo)), len(todo))
+        await asyncio.sleep(1)
+
+
+def water_of(lat: float, lon: float, _cells: dict | None = None) -> list:
+    cells = _cells if _cells is not None else dc._read("surroundings/water_cells.json", {})
+    return cells.get(cell(lat, lon), [None, None])
+
+
 # ── air: EPA ECHO air permits ─────────────────────────────────────────────────
 
 def _flag(f: dict) -> str | None:
@@ -311,7 +356,7 @@ async def _no2(c: httpx.AsyncClient) -> None:
 async def refresh() -> None:
     async with httpx.AsyncClient(timeout=90, headers={"User-Agent": dc.UA}, follow_redirects=True,
                                  verify=dc.HTTPX_VERIFY) as c:
-        for name, step in (("water", _water), ("air", _air)):
+        for name, step in (("water", _water), ("water cells", _water_cells), ("air", _air)):
             try:
                 await step(c)
             except Exception as e:  # noqa: BLE001 — keep the last cache

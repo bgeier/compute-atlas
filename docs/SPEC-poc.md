@@ -127,9 +127,24 @@ fast each scaler builds with what it spends and borrows, by calendar quarter:
   high baseline water stress (exposure, not effect),
   and the mean NO2 excess over the campuses measured.
 
+**Scorecard** (the panel's first tab): ranks the six SEC filers by rank product over four equally
+weighted families, each of two metrics over trailing four quarters: Build (MW added, power growth
+%), Capital efficiency (MW per $10B capex, MW per $10B new borrowing), Balance-sheet strain (growth of
+debt plus leases, growth of interest expense; lower is better) and Environment (share of GW in
+high-stress basins, mean NO2 excess; lower is better). A family's score is the geometric mean of its
+ranks; the overall score is the geometric mean of the families. Ranks are scale-free, so one outlier
+can't swamp the rest, and the panel shows each scaler's position range when any one family is left out.
+
 Limits: Epoch covers only frontier campuses, while the money is company-wide, so the ratios are a
 trend, not a unit cost. Off-balance-sheet vehicles (Meta's Hyperion financing) and operating leases
 are not in the debt figures. Private builders (OpenAI, SpaceXAI) show build-out only.
+
+## Water filter
+
+Every site on the map (OSM and PeeringDB too) gets Aqueduct's baseline water stress and overall
+water risk, looked up per ~1 km cell in batches of 400 through the same Carto API. A control on
+`/atlas` shows only sites in high or extremely high basins, by either measure. It shows where data
+centers are, not their effect on water.
 
 ## UI: `/atlas`
 

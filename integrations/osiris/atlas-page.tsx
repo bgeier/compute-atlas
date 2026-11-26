@@ -351,10 +351,70 @@ function Tile({ label, value, delta }: { label: string; value: string; delta?: s
   );
 }
 
+const SHORT: Record<string, string> = { 'Capital efficiency': 'Capital', 'Balance-sheet strain': 'Strain', Environment: 'Env.' };
+
+function Scorecard({ card }: { card: any }) {
+  const [open, setOpen] = useState(false);
+  const fams = card.families as any[];
+  const shade = (score: number | null) => score == null ? INK2 : score <= 2 ? '#3ddc84' : score >= 4 ? '#ff7a59' : INK;
+  const val = (r: any, key: string) => {
+    if (key === 'mw_per_10bn_borrowed' && r.paid_down) return 'paid down';
+    const v = r.metrics[key];
+    return v == null ? '—' : v.toLocaleString(undefined, { maximumFractionDigits: 1 });
+  };
+  return (
+    <section style={{ marginTop: 10 }}>
+      <div style={{ overflowX: 'auto' }}>
+      <table style={{ width: '100%', fontSize: 12, borderCollapse: 'collapse' }}>
+        <thead><tr style={{ color: INK2, textAlign: 'right' }}>
+          <th style={{ textAlign: 'left' }}>#</th><th style={{ textAlign: 'left' }}>Scaler</th><th>Score</th>
+          {fams.map((f) => <th key={f.name} title={f.name} style={{ fontWeight: 400 }}>{SHORT[f.name] || f.name}</th>)}<th style={{ fontWeight: 400 }}>Range</th>
+        </tr></thead>
+        <tbody>{card.rows.map((r: any) => (
+          <tr key={r.scaler} style={{ textAlign: 'right', borderTop: `1px solid ${GRID}` }}>
+            <td style={{ textAlign: 'left' }}>{r.position}</td><td style={{ textAlign: 'left', fontWeight: 600 }}>{r.scaler}</td>
+            <td style={{ fontWeight: 700 }}>{r.overall?.toFixed(2)}</td>
+            {fams.map((f) => <td key={f.name} style={{ color: shade(r.families[f.name]) }}>{r.families[f.name]?.toFixed(1) ?? '—'}</td>)}
+            <td style={{ color: INK2 }}>{r.position_range[0] === r.position_range[1] ? r.position_range[0] : `${r.position_range[0]}–${r.position_range[1]}`}</td>
+          </tr>))}
+        </tbody>
+      </table>
+      </div>
+      <p style={{ fontSize: 10, color: '#6b7280', marginTop: 4 }}>
+        Family scores: Build, Capital efficiency, Balance-sheet strain, Environment (green ≤ 2, red ≥ 4). Rank product: each metric ranks the six SEC filers (1 = best). A family’s score is the geometric mean of its ranks, and the score is the
+        geometric mean of the four families, so each family counts equally. 1.0 would be first on everything, 6.0 last. Range: the position when
+        any one family is left out. Trailing four quarters to each company’s latest filing.
+      </p>
+      <button onClick={() => setOpen(!open)} style={{ fontSize: 12, color: '#4fb3ff' }}>{open ? 'Hide' : 'Show'} the metrics behind it</button>
+      {open && (
+        <div style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', fontSize: 11, marginTop: 6, borderCollapse: 'collapse' }}>
+            <thead><tr style={{ color: INK2 }}><th style={{ textAlign: 'left' }}>Metric</th>
+              {card.rows.map((r: any) => <th key={r.scaler} style={{ textAlign: 'right' }}>{r.scaler}</th>)}</tr></thead>
+            <tbody>{fams.flatMap((f) => [
+              <tr key={f.name}><td colSpan={card.rows.length + 1} style={{ color: INK2, paddingTop: 6 }}>{f.name}</td></tr>,
+              ...f.metrics.map((m: any) => (
+                <tr key={m.key} style={{ textAlign: 'right' }}>
+                  <td style={{ textAlign: 'left' }}>{m.label} <span style={{ color: INK2 }}>({m.better === 'high' ? 'higher' : 'lower'} is better)</span></td>
+                  {card.rows.map((r: any) => (
+                    <td key={r.scaler}>{val(r, m.key)}{r.ranks[m.key] != null && <span style={{ color: INK2 }}> #{r.ranks[m.key]}</span>}</td>))}
+                </tr>))])}
+            </tbody>
+          </table>
+          <p style={{ fontSize: 10, color: '#6b7280', marginTop: 4 }}>
+            Build and environment cover only the campuses Epoch tracks; money is company-wide. NO₂ excess is a level over whichever
+            campuses are measured, so it partly reflects where campuses sit (roads, industry), not only what they emit. “Paid down”: built while
+            debt plus leases fell, ranked best.
+          </p>
+        </div>)}
+    </section>
+  );
+}
+
 function GrowthPanel({ onClose }: { onClose: () => void }) {
   const [data, setData] = useState<any>(null);
   const [err, setErr] = useState('');
-  const [who, setWho] = useState('All');
+  const [who, setWho] = useState('Scorecard');
   const [table, setTable] = useState(false);
   useEffect(() => {
     fetch(E('/datacenters/scalers')).then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
@@ -379,12 +439,13 @@ function GrowthPanel({ onClose }: { onClose: () => void }) {
       {!data && !err && <p style={{ color: INK2 }}>Loading…</p>}
       {data && (<>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }} role="tablist">
-          {Object.keys(data.scalers).map((n) => (
+          {['Scorecard', ...Object.keys(data.scalers)].map((n) => (
             <button key={n} role="tab" aria-selected={who === n} onClick={() => setWho(n)}
               style={{ padding: '3px 10px', borderRadius: 12, fontSize: 12, border: `1px solid ${GRID}`,
                        background: who === n ? SERIES : 'transparent', color: who === n ? '#fff' : INK }}>{n}</button>))}
         </div>
-        {last && (
+        {who === 'Scorecard' && data.scorecard && <Scorecard card={data.scorecard} />}
+        {sc && last && (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 6, marginTop: 10 }}>
             <Tile label={`Power online, ${last.q}`} value={`${(last.power_mw / 1000).toFixed(2)} GW`}
                   delta={`${sign(last.power_mw_qoq, 0)} MW q/q${pct(last.power_mw_qoq_pct)}`} />
@@ -396,6 +457,7 @@ function GrowthPanel({ onClose }: { onClose: () => void }) {
                   delta={`${sign(money.mw_added_ttm, 0)} MW vs ${sign(money.borrowed_ttm_bn)}B`} />}
           </div>)}
 
+        {sc && (<>
         <QChart rows={rows} k="power_mw" kind="line" unit="MW" digits={0} title="Power online (MW; dashed = Epoch's projection)" />
         <QChart rows={rows} k="power_mw_qoq" kind="bar" unit="MW" digits={0} title="Power added per quarter (MW)" />
         {sc.sec ? (<>
@@ -446,6 +508,7 @@ function GrowthPanel({ onClose }: { onClose: () => void }) {
           sited, not stress the campuses caused. NO₂ excess: each campus’s yearly NO₂ within 3 km over a 15–30 km ring, averaged over the campuses measured (continental US).
           It changes as campuses are added, so read it next to GW online, not alone.
         </p>
+        </>)}
 
         <p style={{ fontSize: 10, color: '#6b7280', marginTop: 10 }}>
           Build-out: Epoch AI “AI data centers” (CC-BY 4.0), only the frontier campuses it tracks, credited to their owners (a campus with two
@@ -468,6 +531,9 @@ export default function AtlasPage() {
   const [satellite, setSatellite] = useState(false);
   const [status, setStatus] = useState<any>(null);
   const [growth, setGrowth] = useState(false);
+  // Water filter: off, or only sites whose basin is high/extremely high (cat >= 3) on Aqueduct's
+  // baseline water stress ('ws') or overall water risk ('wr').
+  const [water, setWater] = useState<'' | 'ws' | 'wr'>('');
 
   // data
   useEffect(() => {
@@ -540,15 +606,26 @@ export default function AtlasPage() {
     for (const k of ['epoch', 'osm', 'peeringdb']) if (m.getLayer(k)) m.setLayoutProperty(k, 'visibility', on[k] ? 'visible' : 'none');
   }, [on, features]);
   useEffect(() => {
+    const m = map.current; if (!m) return;
+    for (const k of ['epoch', 'osm', 'peeringdb']) {
+      if (!m.getLayer(k)) continue;
+      const bySource = ['==', ['get', 'source'], k];
+      m.setFilter(k, water ? ['all', bySource, ['>=', ['coalesce', ['get', water], -9], 3]] : bySource);
+    }
+  }, [water, features]);
+  useEffect(() => {
     const m = map.current; if (!m?.getLayer('sat')) return;
     m.setLayoutProperty('sat', 'visibility', satellite ? 'visible' : 'none');
   }, [satellite]);
 
   const counts = useMemo(() => {
     const c: Record<string, number> = {};
-    for (const f of features) c[f.properties.source] = (c[f.properties.source] || 0) + 1;
+    for (const f of features) {
+      if (water && !((f.properties[water] ?? -9) >= 3)) continue;
+      c[f.properties.source] = (c[f.properties.source] || 0) + 1;
+    }
     return c;
-  }, [features]);
+  }, [features, water]);
   const matches = useMemo(() => {
     const s = q.trim().toLowerCase();
     if (s.length < 2) return [];
@@ -589,6 +666,18 @@ export default function AtlasPage() {
           <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, padding: '6px 0 0' }}>
             <input type="checkbox" checked={satellite} onChange={() => setSatellite(!satellite)} /> Satellite basemap
           </label>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, padding: '6px 0 0' }}>
+            Water
+            <select value={water} onChange={(e) => setWater(e.target.value as any)}
+              style={{ flex: 1, background: '#151924', border: '1px solid #262b36', borderRadius: 4, fontSize: 12, padding: '2px 4px' }}>
+              <option value="">all sites</option>
+              <option value="ws">only high water-stress basins</option>
+              <option value="wr">only high overall water risk</option>
+            </select>
+          </label>
+          {water && <div style={{ fontSize: 10, color: '#6b7280', marginTop: 2 }}>
+            High or extremely high in WRI Aqueduct 4.0 ({water === 'ws' ? 'baseline water stress, 1979–2019' : 'overall water risk: quantity, quality and regulatory risk'}).
+            Where sites are, not their effect. Counts above are filtered.</div>}
         </div>
         <button onClick={() => setGrowth(true)} style={{ marginTop: 10, width: '100%', padding: '6px 8px', borderRadius: 6, fontSize: 12,
                   background: '#151924', border: '1px solid #262b36', textAlign: 'left' }}>
