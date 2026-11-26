@@ -16,6 +16,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
+import time
 from datetime import date, timedelta
 
 import httpx
@@ -25,6 +27,9 @@ from . import datacenters as dc
 log = logging.getLogger("atlas.scalers")
 
 SEC = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json"
+SEC_SUBMISSIONS = "https://data.sec.gov/submissions/CIK{cik}.json"     # for the ticker
+QUOTE = "https://query1.finance.yahoo.com/v8/finance/chart/{ticker}?range=1d&interval=1d"  # as Osiris uses
+DAY = 86400
 WEEK = 7 * 86400
 FIRST_QUARTER = (2022, 1)
 
@@ -45,13 +50,20 @@ SCALERS: dict[str, dict] = {
 # Concepts, in order of preference. Each balance-sheet item is a list of alternatives; an
 # alternative is a list of concepts summed at the same date.
 CAPEX = ["PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets"]
-INTEREST = ["InterestExpenseNonoperating", "InterestExpense", "InterestExpenseDebt"]
+INTEREST = ["InterestExpenseNonoperating", "InterestExpense", "InterestExpenseDebt",
+            "InterestPaidNet"]          # cash interest paid: the fallback for Meta, which doesn't tag expense quarterly
 DEBT = [["LongTermDebt"], ["LongTermDebtNoncurrent", "LongTermDebtCurrent"],
         ["LongTermNotesAndLoans", "NotesPayableCurrent"],            # Oracle
         ["DebtLongtermAndShorttermCombinedAmount"], ["DebtInstrumentCarryingAmount"]]
 LEASES = [["FinanceLeaseLiability"], ["FinanceLeaseLiabilityNoncurrent", "FinanceLeaseLiabilityCurrent"],
           ["FinanceLeaseLiabilityNoncurrent"]]
-CONCEPTS = sorted({c for alt in DEBT + LEASES for c in alt} | set(CAPEX) | set(INTEREST))
+OCF = ["NetCashProvidedByUsedInOperatingActivities"]
+SHARES = "WeightedAverageNumberOfDilutedSharesOutstanding"       # all share classes, unlike dei counts
+CONCEPTS = sorted({c for alt in DEBT + LEASES for c in alt} | set(CAPEX) | set(INTEREST) | set(OCF) | {SHARES})
+
+
+def _sec_file(name: str) -> str:
+    return "scalers/sec-" + re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") + ".json"
 
 
 def _q(d: date) -> str:
@@ -147,19 +159,44 @@ def _flow(d: dict, concepts: list[str]) -> dict[str, float]:
     return best
 
 
+def _shares(sec: dict) -> float | None:
+    rows = sec.get("facts", {}).get("us-gaap", {}).get(SHARES, {}).get("units", {}).get("shares", [])
+    return max(rows, key=lambda r: (r["end"], r.get("filed", "")))["val"] if rows else None
+
+
+async def _fetch_prices(c: httpx.AsyncClient) -> None:
+    """Latest share price per filer, for debt / market cap (context only, never scored)."""
+    prices = dc._read("scalers/prices.json", {})
+    for name, s in SCALERS.items():
+        sec = dc._read(_sec_file(name), None) if s["cik"] else None
+        ticker = (sec or {}).get("ticker")
+        if not ticker or time.time() - prices.get(name, {}).get("fetched_at", 0) < DAY:
+            continue
+        try:
+            r = await c.get(QUOTE.format(ticker=ticker), headers={"User-Agent": "Mozilla/5.0"})
+            meta = r.raise_for_status().json()["chart"]["result"][0]["meta"]
+            prices[name] = {"ticker": ticker, "price": float(meta["regularMarketPrice"]),
+                            "currency": meta.get("currency"), "fetched_at": time.time()}
+        except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as e:
+            log.warning("price for %s failed: %s", ticker, e)
+        await asyncio.sleep(0.5)
+    dc._write("scalers/prices.json", prices)
+
+
 async def _fetch_sec(c: httpx.AsyncClient) -> None:
     for name, s in SCALERS.items():
         if not s["cik"]:
             continue
-        fname = f"scalers/sec-{name}.json"
+        fname = _sec_file(name)
         if not dc._stale(fname):
             continue
         try:
             d = (await c.get(SEC.format(cik=s["cik"]))).raise_for_status().json()
+            sub = (await c.get(SEC_SUBMISSIONS.format(cik=s["cik"]))).raise_for_status().json()
         except (httpx.HTTPError, ValueError) as e:
             log.warning("SEC facts for %s failed: %s", name, e)
             continue
-        slim = {"entity": d.get("entityName"),
+        slim = {"entity": d.get("entityName"), "ticker": (sub.get("tickers") or [None])[0],
                 "facts": {"us-gaap": {k: v for k, v in d.get("facts", {}).get("us-gaap", {}).items() if k in CONCEPTS}}}
         dc._write(fname, slim)
         log.info("SEC facts: %s", name)
@@ -233,14 +270,15 @@ def summary() -> dict:
     out = {"as_of": today.isoformat(), "current_q": _q(today), "scalers": {}}
     for name, s in [("All", {"cik": None, "owners": None})] + list(SCALERS.items()):
         rows, mine = _build(s["owners"], quarters, s.get("users"))
-        sec = dc._read(f"scalers/sec-{name}.json", None) if s["cik"] else None
+        sec = dc._read(_sec_file(name), None) if s["cik"] else None
         if sec:
-            capex, interest = _flow(sec, CAPEX), _flow(sec, INTEREST)
+            capex, interest, ocf = _flow(sec, CAPEX), _flow(sec, INTEREST), _flow(sec, OCF)
             debt, leases = _stock(sec, DEBT), _stock(sec, LEASES)
             for r in rows:
                 q = r["q"]
                 r["capex_bn"] = round(capex[q] / 1e9, 2) if q in capex else None
                 r["interest_bn"] = round(interest[q] / 1e9, 3) if q in interest else None
+                r["ocf_bn"] = round(ocf[q] / 1e9, 2) if q in ocf else None
                 r["debt_bn"] = round(debt[q]["usd"] / 1e9, 2) if q in debt else None
                 r["leases_bn"] = round(leases[q]["usd"] / 1e9, 2) if q in leases else None
                 r["debt_concept"] = debt[q]["concept"] if q in debt else None
@@ -273,7 +311,8 @@ def summary() -> dict:
                 r["borrowed_ttm_bn"] = round(last - first, 2)
                 r["mw_per_10bn_borrowed_ttm"] = round(10 * mw / (last - first), 1) if last - first > 1 else None
         out["scalers"][name] = {"sec": bool(sec), "entity": (sec or {}).get("entity"),
-                                "campuses": len(mine), "quarters": rows, "environment": _env(mine)}
+                                "campuses": len(mine), "campus_ids": [s["id"] for s in mine],
+                                "quarters": rows, "environment": _env(mine)}
     out["scorecard"] = scorecard(out["scalers"])
     return out
 
@@ -282,22 +321,30 @@ async def refresh() -> None:
     async with httpx.AsyncClient(timeout=120, follow_redirects=True, verify=dc.HTTPX_VERIFY,
                                  headers={"User-Agent": dc.UA}) as c:
         await _fetch_sec(c)
+        await _fetch_prices(c)
 
 
 # ── scorecard: rank product over metric families ──────────────────────────────
-# Each metric ranks the SEC filers (1 = best, ties share the mean rank). A family's score is the
-# geometric mean of its metrics' ranks; the overall score is the geometric mean of the family
-# scores, so families count equally however many metrics they hold. Ranks are scale-free, so one
-# outlier (a tripled debt load) can't swamp the rest.
+# Each scored metric ranks the scalers that report it (1 = best, ties share the mean rank),
+# stretched to 1..N when only some report it. A family's score is the geometric mean of its ranks;
+# the overall score is the geometric mean of the families scored, so families count equally
+# however many metrics they hold. Ranks are scale-free, so one outlier can't swamp the rest.
+#
+# Deliberately not scored (shown as context): debt / market cap (moves with sentiment, so debt
+# looks smallest when risk is building), MW per $10B capex (Epoch tracks ~100 frontier campuses,
+# not whole fleets, so it penalises whoever builds most outside them), and NO2 (at ~1 km it mixes
+# in roads and industry; it can't show a campus caused anything).
 FAMILIES = [
-    ("Build", [("mw_added_ttm", "MW added", "high"), ("power_growth_pct", "Power growth %", "high")]),
-    ("Capital efficiency", [("mw_per_10bn_capex", "MW per $10B capex", "high"),
-                            ("mw_per_10bn_borrowed", "MW per $10B new borrowing", "high")]),
-    ("Balance-sheet strain", [("borrowed_growth_pct", "Debt + leases growth %", "low"),
-                              ("interest_growth_pct", "Interest expense growth %", "low")]),
-    ("Environment", [("gw_high_stress_share_pct", "% of GW in high-stress basins", "low"),
-                     ("no2_excess_pct", "Mean NO₂ excess %", "low")]),
+    ("Build", [("mw_added_ttm", "MW added, last 4 quarters", "high"),
+               ("mw_next_4q", "MW due in the next 4 quarters (Epoch)", "high")]),
+    ("Funding strain", [("debt_funded_capex_pct", "New debt + leases as % of capex", "low"),
+                        ("debt_to_ocf", "Debt + leases ÷ operating cash flow (years)", "low"),
+                        ("interest_to_ocf_pct", "Interest as % of operating cash flow", "low")]),
+    ("Siting risk", [("gw_high_stress_share_pct", "% of MW in high water-stress basins", "low")]),
 ]
+CONTEXT = [("debt_to_mcap_pct", "Debt + leases as % of market cap"),
+           ("mw_per_10bn_capex", "Epoch-tracked MW per $10B capex"),
+           ("no2_change_pts", "NO₂ excess change after construction (pts)")]
 
 
 def _ranks(vals: dict[str, float | None], better: str) -> dict[str, float]:
@@ -318,37 +365,60 @@ def _gmean(xs: list[float]) -> float | None:
     return round(math.exp(sum(math.log(x) for x in xs) / len(xs)), 2) if xs else None
 
 
-def _metrics(sc: dict) -> dict | None:
-    rows = [r for r in sc["quarters"] if not r["projected"]]
+def _sum4(rows: list[dict], key: str) -> float | None:
+    vals = [r.get(key) for r in rows]
+    return sum(vals) if len(vals) == 4 and all(v is not None for v in vals) else None
+
+
+def _no2_change(mine_ids: list[str]) -> float | None:
+    """Mean change in NO2 excess, 2024-25 against 2019-21, over campuses measured in both."""
+    from . import surroundings
+    ch = []
+    for sid in mine_ids:
+        ys = {y["year"]: y["excess_pct"] for y in surroundings.for_site(sid)["no2"]["years"] if y.get("excess_pct") is not None}
+        pre, post = [ys[y] for y in (2019, 2020, 2021) if y in ys], [ys[y] for y in (2024, 2025) if y in ys]
+        if pre and post:
+            ch.append(sum(post) / len(post) - sum(pre) / len(pre))
+    return round(sum(ch) / len(ch), 1) if ch else None
+
+
+def _metrics(name: str, sc: dict) -> dict | None:
+    allq = sc["quarters"]
+    rows = [r for r in allq if not r["projected"]]
     idx = len(rows) - 1                   # the last completed quarter, the same for everyone
     if idx < 8:
         return None
-    r, ago = rows[idx], rows[idx - 4]
-    interest_now = [x.get("interest_bn") for x in rows[idx - 3: idx + 1]]
-    interest_then = [x.get("interest_bn") for x in rows[idx - 7: idx - 3]]
-    borrowed = r.get("borrowed_ttm_bn")
+    r, ago, win = rows[idx], rows[idx - 4], rows[idx - 3: idx + 1]
+    ahead = allq[allq.index(r) + 4] if allq.index(r) + 4 < len(allq) else None
+    capex, ocf, interest = _sum4(win, "capex_bn"), _sum4(win, "ocf_bn"), _sum4(win, "interest_bn")
+    new_debt = (r["borrowed_bn"] - ago["borrowed_bn"]
+                if r.get("borrowed_bn") is not None and ago.get("borrowed_bn") is not None else None)
     env = next((e for e in reversed(sc["environment"]) if e["gw_online"]), None)
-    no2 = next((e["no2_excess_pct_mean"] for e in reversed(sc["environment"]) if e["no2_excess_pct_mean"] is not None), None)
-    m = {
+    price = dc._read("scalers/prices.json", {}).get(name, {}).get("price")
+    sec = dc._read(_sec_file(name), None) if sc["sec"] else None
+    shares = _shares(sec) if sec else None
+    mcap = price * shares / 1e9 if price and shares else None
+    neg = float("inf")                    # no positive cash flow to repay from: worst possible
+    return {
         "quarter": r["q"],
         "mw_added_ttm": round(r["power_mw"] - ago["power_mw"], 1),
-        "power_growth_pct": round(100 * (r["power_mw"] - ago["power_mw"]) / ago["power_mw"], 1) if ago["power_mw"] else None,
-        "mw_per_10bn_capex": r.get("mw_per_10bn_capex_ttm"),
-        # Building while borrowing nothing (or paying down) is the best case, not a missing ratio.
-        "mw_per_10bn_borrowed": (r.get("mw_per_10bn_borrowed_ttm") if borrowed is not None and borrowed > 1
-                                 else (float("inf") if borrowed is not None and r["power_mw"] > ago["power_mw"] else None)),
-        "borrowed_growth_pct": (round(100 * borrowed / ago["borrowed_bn"], 1)
-                                if borrowed is not None and ago.get("borrowed_bn") else None),
-        "interest_growth_pct": (round(100 * (sum(interest_now) / sum(interest_then) - 1), 1)
-                                if all(x is not None for x in interest_now + interest_then) and sum(interest_then) > 0 else None),
+        "mw_next_4q": round(ahead["power_mw"] - r["power_mw"], 1) if ahead else None,
+        "debt_funded_capex_pct": round(100 * new_debt / capex, 1) if new_debt is not None and capex else None,
+        "debt_to_ocf": (round(r["borrowed_bn"] / ocf, 2) if ocf and ocf > 0 else neg)
+                       if r.get("borrowed_bn") is not None and ocf is not None else None,
+        "interest_to_ocf_pct": (round(100 * interest / ocf, 1) if ocf > 0 else neg)
+                               if interest is not None and ocf is not None else None,
         "gw_high_stress_share_pct": round(100 * env["gw_high_water_stress"] / env["gw_online"], 1) if env else None,
-        "no2_excess_pct": no2,
+        # context only
+        "debt_to_mcap_pct": round(100 * r["borrowed_bn"] / mcap, 1) if mcap and r.get("borrowed_bn") is not None else None,
+        "market_cap_bn": round(mcap) if mcap else None,
+        "mw_per_10bn_capex": round(10 * (r["power_mw"] - ago["power_mw"]) / capex, 1) if capex else None,
+        "no2_change_pts": _no2_change(sc.get("campus_ids", [])),
     }
-    return m
 
 
 def scorecard(scalers: dict) -> dict:
-    who = {n: m for n, s in scalers.items() if n != "All" and (m := _metrics(s))}
+    who = {n: m for n, s in scalers.items() if n != "All" and (m := _metrics(n, s))}
     names = list(who)
     N = len(names)
 
@@ -356,6 +426,7 @@ def scorecard(scalers: dict) -> dict:
         """Ranks among n reporters, stretched to 1..N, so a metric only some report weighs the same."""
         n = len(rk)
         return {k: (round(1 + (N - 1) * (v - 1) / (n - 1), 2) if n > 1 else (N + 1) / 2) for k, v in rk.items()}
+
     fam_scores: dict[str, dict[str, float | None]] = {n: {} for n in names}
     metric_ranks: dict[str, dict[str, float]] = {}
     for fam, metrics in FAMILIES:
@@ -380,12 +451,13 @@ def scorecard(scalers: dict) -> dict:
         table.append({"scaler": n, "overall": overall(n), "families": fam_scores[n], "sec": scalers[n]["sec"],
                       "families_scored": sum(1 for v in fam_scores[n].values() if v is not None),
                       "metrics": {k: (None if v == float("inf") else v) for k, v in who[n].items()},
-                      "paid_down": who[n]["mw_per_10bn_borrowed"] == float("inf"),
+                      "no_cash_flow": [k for k, v in who[n].items() if v == float("inf")],
                       "ranks": {k: metric_ranks[k].get(n) for k in metric_ranks},
                       "position_range": [min(alt), max(alt)]})
     table.sort(key=lambda x: x["overall"] or 99)
-    for i, t in enumerate(table):
-        t["position"] = i + 1
+    for i, row in enumerate(table):
+        row["position"] = i + 1
     return {"families": [{"name": f, "metrics": [{"key": k, "label": l, "better": b} for k, l, b in ms]}
                          for f, ms in FAMILIES],
+            "context": [{"key": k, "label": l} for k, l in CONTEXT],
             "n": N, "rows": table}

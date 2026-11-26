@@ -128,15 +128,24 @@ fast each scaler builds with what it spends and borrows, by calendar quarter:
   and the mean NO2 excess over the campuses measured.
 
 **Scorecard** (the panel's first tab): ranks nine scalers (the six above, SpaceX / xAI, OpenAI and
-Anthropic; AI labs are credited with the campuses Epoch lists them as using) by rank product over four equally
-weighted families, each of two metrics over trailing four quarters: Build (MW added, power growth
-%), Capital efficiency (MW per $10B capex, MW per $10B new borrowing), Balance-sheet strain (growth of
-debt plus leases, growth of interest expense; lower is better) and Environment (share of GW in
-high-stress basins, mean NO2 excess; lower is better). A family's score is the geometric mean of its
-ranks; the overall score is the geometric mean of the families. Ranks are scale-free, so one outlier
-can't swamp the rest, and the panel shows each scaler's position range when any one family is left out. A metric only some
-report ranks among those, stretched to 1–N. Scalers without SEC money data (OpenAI, Anthropic, and
-SpaceX until it has a year of filings) are scored on build and environment only, and the panel says so.
+Anthropic; AI labs are credited with the campuses Epoch lists them as using) by rank product over
+three equally weighted families, over trailing four quarters to the last completed quarter:
+
+- **Build** (higher is better): MW added in the last 4 quarters; MW Epoch expects online in the next 4.
+- **Funding strain** (lower is better): new debt plus finance leases as a share of capex; debt plus
+  leases ÷ operating cash flow; interest ÷ operating cash flow. Cash flow, not market cap or growth %,
+  because whether debt turns toxic depends on paying for it, and growth % punishes a low starting point.
+- **Siting risk** (lower is better): share of MW in high or extremely high water-stress basins.
+
+Each metric ranks the scalers that report it (1 = best), stretched to 1–N when only some report it; a
+family's score is the geometric mean of its ranks and the overall score the geometric mean of the
+families. The panel shows each scaler's position range when any one family is left out, and how many
+families it is scored on (OpenAI and Anthropic have no SEC filings; SpaceX has under a year).
+
+Shown as context, not scored: debt ÷ market cap (moves with sentiment, so debt looks smallest when
+risk is building; price from Yahoo's chart endpoint × diluted shares from filings), Epoch-tracked MW
+per $10B capex (Epoch covers ~100 frontier campuses, not whole fleets), and the change in NO2 excess
+after construction (at ~1 km it can't isolate a campus from roads and industry).
 
 Limits: Epoch covers only frontier campuses, while the money is company-wide, so the ratios are a
 trend, not a unit cost. Off-balance-sheet vehicles (Meta's Hyperion financing) and operating leases
