@@ -116,11 +116,11 @@ function Surroundings({ s }: { s: any }) {
     {h3('Water')}
     {row('Campus water use', water == null ? '—' : `${fmt(water, 2)} million gal/day (Epoch estimate)`)}
     {w ? (<>
-      {row('Basin water stress', <span style={{ color: STRESS_COLOR(w.stress) }}>{w.stress || 'no data'}</span>)}
+      {row('Basin stress (1979–2019)', <span style={{ color: STRESS_COLOR(w.stress) }}>{w.stress || 'no data'}</span>)}
       {row('Depletion', w.depletion || '—')}
       {row('Drought risk', w.drought_risk || '—')}
-      {note('Water stress: share of the river basin’s renewable supply that is withdrawn each year. WRI Aqueduct 4.0 (CC-BY 4.0), baseline 1979–2019.')}
-    </>) : row('Basin water stress', 'not looked up yet')}
+      {note('The basin the campus sits in, not the campus’s effect on it: the share of the basin’s renewable supply that farms, cities and industry withdrew each year, 1979–2019, mostly before this campus was built. WRI Aqueduct 4.0 (CC-BY 4.0).')}
+    </>) : row('Basin stress (1979–2019)', 'not looked up yet')}
 
     {s.country === 'United States' && (<>
       {h3(`Air permits within ${air?.radius_mi ?? 3} miles`)}
@@ -432,7 +432,7 @@ function GrowthPanel({ onClose }: { onClose: () => void }) {
         <h3 style={{ fontSize: 13, fontWeight: 600, margin: '16px 0 6px' }}>Environment against growth, by year</h3>
         <table style={{ width: '100%', fontSize: 11, borderCollapse: 'collapse' }}>
           <thead><tr style={{ color: INK2, textAlign: 'right' }}>
-            <th style={{ textAlign: 'left' }}>Year</th><th>GW online</th><th>GW in high water stress</th><th>NO₂ excess (mean)</th><th>Campuses with NO₂</th></tr></thead>
+            <th style={{ textAlign: 'left' }}>Year</th><th>GW online</th><th>GW sited in high-stress basins</th><th>NO₂ excess (mean)</th><th>Campuses with NO₂</th></tr></thead>
           <tbody>{sc.environment.map((e: any) => (
             <tr key={e.year} style={{ textAlign: 'right' }}>
               <td style={{ textAlign: 'left' }}>{e.year}</td><td>{e.gw_online.toFixed(2)}</td>
@@ -442,7 +442,8 @@ function GrowthPanel({ onClose }: { onClose: () => void }) {
           </tbody>
         </table>
         <p style={{ fontSize: 10, color: '#6b7280', marginTop: 4 }}>
-          NO₂ excess: each campus’s yearly NO₂ within 3 km over a 15–30 km ring, averaged over the campuses measured (continental US).
+          High-stress basins: Aqueduct’s high or extremely high baseline water stress (1979–2019). It shows where the build-out is
+          sited, not stress the campuses caused. NO₂ excess: each campus’s yearly NO₂ within 3 km over a 15–30 km ring, averaged over the campuses measured (continental US).
           It changes as campuses are added, so read it next to GW online, not alone.
         </p>
 

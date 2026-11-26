@@ -98,7 +98,8 @@ only. `GET /datacenters/{id}` returns the full record.
 Each Epoch campus's dossier also shows what surrounds it (`engine/surroundings.py`, cached in
 `runs/datacenters/surroundings/`):
 
-- **Water**: the campus's water use from Epoch's timeline, and its river basin's water stress.
+- **Water**: the campus's water use from Epoch's timeline, and its river basin's baseline water
+  stress (1979–2019). That is exposure, where the campus is sited, not an effect of the campus.
 - **Air permits** (US): nearby air-permitted facilities, data centers and power plants first, each
   linked to its ECHO facility report. Permits show what a site may emit, not what it does.
 - **NO2 from orbit** (continental US): the yearly excess of NO2 at the campus over its
@@ -122,7 +123,8 @@ fast each scaler builds with what it spends and borrows, by calendar quarter:
   consistent field per company, filling gaps only from fields that agree with it.
 - **Ratios** over trailing four quarters: MW added per $10B of capex, and per $10B of new debt plus
   finance leases.
-- **Environment against growth**, by year: GW online, GW in high or extremely high water stress,
+- **Environment against growth**, by year: GW online, GW sited in basins with high or extremely
+  high baseline water stress (exposure, not effect),
   and the mean NO2 excess over the campuses measured.
 
 Limits: Epoch covers only frontier campuses, while the money is company-wide, so the ratios are a
