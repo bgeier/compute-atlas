@@ -33,7 +33,7 @@ Remotes: `origin` is bgeier/compute-atlas; `pythia` (bgeier/Pythia) and `upstrea
 1. Files under `integrations/osiris/` are copied over Osiris, overwriting any edit made in `vendor/`. Edit them in `integrations/osiris/`.
 2. Edits to Osiris's own files live in `.devcontainer/osiris-overlay.patch`. After editing those files in `vendor/osiris`, regenerate the patch with the command in `.devcontainer/README.md` and add any newly edited file to that command.
 
-Osiris is served as a production build (`OSIRIS_MODE=prod`), so a UI change shows up only after `.devcontainer/compose up -d app` rebuilds it. `OSIRIS_MODE=dev` in `.devcontainer/.env` gives hot reload instead.
+Osiris is served as a production build (`OSIRIS_MODE=prod`), so a UI change needs both `.devcontainer/compose up -d app` (its `deps` step copies the overlay into `vendor/osiris`) and `.devcontainer/compose restart app` (the app rebuilds on start). `restart` alone serves the old overlay; `up` alone doesn't restart an unchanged app. Engine-only changes need just the restart. `OSIRIS_MODE=dev` in `.devcontainer/.env` gives hot reload instead.
 
 ## Dev container
 
