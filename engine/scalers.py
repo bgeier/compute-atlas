@@ -28,7 +28,8 @@ SEC = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json"
 WEEK = 7 * 86400
 FIRST_QUARTER = (2022, 1)
 
-# Epoch owner name -> scaler. `cik` is set for companies that file with the SEC.
+# Scaler -> the Epoch owner names it builds as, and (for AI labs, which mostly rent) the Epoch user
+# names it trains on. `cik` is set for companies that file with the SEC.
 SCALERS: dict[str, dict] = {
     "Microsoft": {"cik": "0000789019", "owners": ["Microsoft"]},
     "Alphabet": {"cik": "0001652044", "owners": ["Google"]},
@@ -36,7 +37,9 @@ SCALERS: dict[str, dict] = {
     "Meta": {"cik": "0001326801", "owners": ["Meta"]},
     "Oracle": {"cik": "0001341439", "owners": ["Oracle"]},
     "CoreWeave": {"cik": "0001769628", "owners": ["CoreWeave"]},
-    "SpaceXAI": {"cik": None, "owners": ["SpaceXAI"]},
+    "SpaceX / xAI": {"cik": "0001181412", "owners": ["SpaceXAI"]},   # public since 2026; capex includes rockets and Starlink
+    "OpenAI": {"cik": None, "owners": ["OpenAI"], "users": ["OpenAI"]},
+    "Anthropic": {"cik": None, "owners": ["Anthropic"], "users": ["Anthropic"]},
 }
 
 # Concepts, in order of preference. Each balance-sheet item is a list of alternatives; an
@@ -173,9 +176,14 @@ def _at(timeline: list[dict], d: date, key: str) -> float:
     return v or 0.0
 
 
-def _build(owners: list[str] | None, quarters: list[tuple[str, date]]) -> tuple[list[dict], list[dict]]:
+def _build(owners: list[str] | None, quarters: list[tuple[str, date]],
+           users: list[str] | None = None) -> tuple[list[dict], list[dict]]:
+    """Campuses a scaler owns, plus (for AI labs) campuses Epoch says it uses, confidently or likely."""
     sites = [dc.get(i) for i in dc.ids("epoch")]
-    mine = [s for s in sites if s and (owners is None or any(o["name"] in owners for o in s.get("owners") or []))]
+    mine = [s for s in sites if s and (
+        owners is None or any(o["name"] in owners for o in s.get("owners") or [])
+        or any(u["name"] in (users or []) and u.get("confidence") in ("confident", "likely", None)
+               for u in s.get("users") or []))]
     rows = []
     for label, end in quarters:
         mw = [_at(s.get("timeline") or [], end, "power_mw") for s in mine]
@@ -224,7 +232,7 @@ def summary() -> dict:
     quarters = _quarters(_quarter_end(today.year + 2, 4))      # Epoch projects ~2 years out
     out = {"as_of": today.isoformat(), "current_q": _q(today), "scalers": {}}
     for name, s in [("All", {"cik": None, "owners": None})] + list(SCALERS.items()):
-        rows, mine = _build(s["owners"], quarters)
+        rows, mine = _build(s["owners"], quarters, s.get("users"))
         sec = dc._read(f"scalers/sec-{name}.json", None) if s["cik"] else None
         if sec:
             capex, interest = _flow(sec, CAPEX), _flow(sec, INTEREST)
@@ -312,8 +320,8 @@ def _gmean(xs: list[float]) -> float | None:
 
 def _metrics(sc: dict) -> dict | None:
     rows = [r for r in sc["quarters"] if not r["projected"]]
-    idx = next((i for i in range(len(rows) - 1, -1, -1) if rows[i].get("capex_ttm_bn") is not None), None)
-    if idx is None or idx < 8:
+    idx = len(rows) - 1                   # the last completed quarter, the same for everyone
+    if idx < 8:
         return None
     r, ago = rows[idx], rows[idx - 4]
     interest_now = [x.get("interest_bn") for x in rows[idx - 3: idx + 1]]
@@ -323,12 +331,12 @@ def _metrics(sc: dict) -> dict | None:
     no2 = next((e["no2_excess_pct_mean"] for e in reversed(sc["environment"]) if e["no2_excess_pct_mean"] is not None), None)
     m = {
         "quarter": r["q"],
-        "mw_added_ttm": r.get("mw_added_ttm"),
+        "mw_added_ttm": round(r["power_mw"] - ago["power_mw"], 1),
         "power_growth_pct": round(100 * (r["power_mw"] - ago["power_mw"]) / ago["power_mw"], 1) if ago["power_mw"] else None,
         "mw_per_10bn_capex": r.get("mw_per_10bn_capex_ttm"),
         # Building while borrowing nothing (or paying down) is the best case, not a missing ratio.
         "mw_per_10bn_borrowed": (r.get("mw_per_10bn_borrowed_ttm") if borrowed is not None and borrowed > 1
-                                 else (float("inf") if borrowed is not None and (r.get("mw_added_ttm") or 0) > 0 else None)),
+                                 else (float("inf") if borrowed is not None and r["power_mw"] > ago["power_mw"] else None)),
         "borrowed_growth_pct": (round(100 * borrowed / ago["borrowed_bn"], 1)
                                 if borrowed is not None and ago.get("borrowed_bn") else None),
         "interest_growth_pct": (round(100 * (sum(interest_now) / sum(interest_then) - 1), 1)
@@ -340,14 +348,20 @@ def _metrics(sc: dict) -> dict | None:
 
 
 def scorecard(scalers: dict) -> dict:
-    who = {n: m for n, s in scalers.items() if n != "All" and s["sec"] and (m := _metrics(s))}
+    who = {n: m for n, s in scalers.items() if n != "All" and (m := _metrics(s))}
     names = list(who)
+    N = len(names)
+
+    def scaled(rk: dict[str, float]) -> dict[str, float]:
+        """Ranks among n reporters, stretched to 1..N, so a metric only some report weighs the same."""
+        n = len(rk)
+        return {k: (round(1 + (N - 1) * (v - 1) / (n - 1), 2) if n > 1 else (N + 1) / 2) for k, v in rk.items()}
     fam_scores: dict[str, dict[str, float | None]] = {n: {} for n in names}
     metric_ranks: dict[str, dict[str, float]] = {}
     for fam, metrics in FAMILIES:
         per = {n: [] for n in names}
         for key, _, better in metrics:
-            rk = _ranks({n: who[n][key] for n in names}, better)
+            rk = scaled(_ranks({n: who[n][key] for n in names}, better))
             metric_ranks[key] = rk
             for n, v in rk.items():
                 per[n].append(v)
@@ -363,7 +377,8 @@ def scorecard(scalers: dict) -> dict:
         for fam, _ in FAMILIES:                       # position when each family is left out
             order = sorted(names, key=lambda x: overall(x, fam) or 99)
             alt.append(order.index(n) + 1)
-        table.append({"scaler": n, "overall": overall(n), "families": fam_scores[n],
+        table.append({"scaler": n, "overall": overall(n), "families": fam_scores[n], "sec": scalers[n]["sec"],
+                      "families_scored": sum(1 for v in fam_scores[n].values() if v is not None),
                       "metrics": {k: (None if v == float("inf") else v) for k, v in who[n].items()},
                       "paid_down": who[n]["mw_per_10bn_borrowed"] == float("inf"),
                       "ranks": {k: metric_ranks[k].get(n) for k in metric_ranks},
@@ -373,4 +388,4 @@ def scorecard(scalers: dict) -> dict:
         t["position"] = i + 1
     return {"families": [{"name": f, "metrics": [{"key": k, "label": l, "better": b} for k, l, b in ms]}
                          for f, ms in FAMILIES],
-            "rows": table}
+            "n": N, "rows": table}

@@ -127,13 +127,16 @@ fast each scaler builds with what it spends and borrows, by calendar quarter:
   high baseline water stress (exposure, not effect),
   and the mean NO2 excess over the campuses measured.
 
-**Scorecard** (the panel's first tab): ranks the six SEC filers by rank product over four equally
+**Scorecard** (the panel's first tab): ranks nine scalers (the six above, SpaceX / xAI, OpenAI and
+Anthropic; AI labs are credited with the campuses Epoch lists them as using) by rank product over four equally
 weighted families, each of two metrics over trailing four quarters: Build (MW added, power growth
 %), Capital efficiency (MW per $10B capex, MW per $10B new borrowing), Balance-sheet strain (growth of
 debt plus leases, growth of interest expense; lower is better) and Environment (share of GW in
 high-stress basins, mean NO2 excess; lower is better). A family's score is the geometric mean of its
 ranks; the overall score is the geometric mean of the families. Ranks are scale-free, so one outlier
-can't swamp the rest, and the panel shows each scaler's position range when any one family is left out.
+can't swamp the rest, and the panel shows each scaler's position range when any one family is left out. A metric only some
+report ranks among those, stretched to 1–N. Scalers without SEC money data (OpenAI, Anthropic, and
+SpaceX until it has a year of filings) are scored on build and environment only, and the panel says so.
 
 Limits: Epoch covers only frontier campuses, while the money is company-wide, so the ratios are a
 trend, not a unit cost. Off-balance-sheet vehicles (Meta's Hyperion financing) and operating leases

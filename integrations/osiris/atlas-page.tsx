@@ -356,7 +356,9 @@ const SHORT: Record<string, string> = { 'Capital efficiency': 'Capital', 'Balanc
 function Scorecard({ card }: { card: any }) {
   const [open, setOpen] = useState(false);
   const fams = card.families as any[];
-  const shade = (score: number | null) => score == null ? INK2 : score <= 2 ? '#3ddc84' : score >= 4 ? '#ff7a59' : INK;
+  // Top third green, bottom third red, on the 1..n rank scale.
+  const n = card.n || 6;
+  const shade = (score: number | null) => score == null ? INK2 : score <= 1 + (n - 1) / 3 ? '#3ddc84' : score >= 1 + 2 * (n - 1) / 3 ? '#ff7a59' : INK;
   const val = (r: any, key: string) => {
     if (key === 'mw_per_10bn_borrowed' && r.paid_down) return 'paid down';
     const v = r.metrics[key];
@@ -368,7 +370,7 @@ function Scorecard({ card }: { card: any }) {
       <table style={{ width: '100%', fontSize: 12, borderCollapse: 'collapse' }}>
         <thead><tr style={{ color: INK2, textAlign: 'right' }}>
           <th style={{ textAlign: 'left' }}>#</th><th style={{ textAlign: 'left' }}>Scaler</th><th>Score</th>
-          {fams.map((f) => <th key={f.name} title={f.name} style={{ fontWeight: 400 }}>{SHORT[f.name] || f.name}</th>)}<th style={{ fontWeight: 400 }}>Range</th>
+          {fams.map((f) => <th key={f.name} title={f.name} style={{ fontWeight: 400 }}>{SHORT[f.name] || f.name}</th>)}<th style={{ fontWeight: 400 }}>Range</th><th style={{ fontWeight: 400 }} title="Families scored">Fam.</th>
         </tr></thead>
         <tbody>{card.rows.map((r: any) => (
           <tr key={r.scaler} style={{ textAlign: 'right', borderTop: `1px solid ${GRID}` }}>
@@ -376,14 +378,18 @@ function Scorecard({ card }: { card: any }) {
             <td style={{ fontWeight: 700 }}>{r.overall?.toFixed(2)}</td>
             {fams.map((f) => <td key={f.name} style={{ color: shade(r.families[f.name]) }}>{r.families[f.name]?.toFixed(1) ?? '—'}</td>)}
             <td style={{ color: INK2 }}>{r.position_range[0] === r.position_range[1] ? r.position_range[0] : `${r.position_range[0]}–${r.position_range[1]}`}</td>
+            <td style={{ color: r.families_scored < 4 ? '#f5b83d' : INK2 }}>{r.families_scored}/4</td>
           </tr>))}
         </tbody>
       </table>
       </div>
       <p style={{ fontSize: 10, color: '#6b7280', marginTop: 4 }}>
-        Family scores: Build, Capital efficiency, Balance-sheet strain, Environment (green ≤ 2, red ≥ 4). Rank product: each metric ranks the six SEC filers (1 = best). A family’s score is the geometric mean of its ranks, and the score is the
-        geometric mean of the four families, so each family counts equally. 1.0 would be first on everything, 6.0 last. Range: the position when
-        any one family is left out. Trailing four quarters to each company’s latest filing.
+        Family scores: Build, Capital efficiency, Balance-sheet strain, Environment (green: top third of the rank scale, red: bottom third). Rank product: each metric ranks the scalers that report it (1 = best), stretched to 1–{card.n} when fewer report it. A family’s score
+        is the geometric mean of its ranks, and the score is the geometric mean of the families scored, so each counts equally. 1.0 would be
+        first on everything, {card.n}.0 last. Range: the position when any one family is left out. Trailing four quarters to the last completed quarter.
+        OpenAI and Anthropic don’t file with the SEC and SpaceX’s filings are too recent for trailing-year money metrics, so those three are
+        scored on build and environment only (Fam. 2/4); their scores aren’t directly comparable with the rest. AI labs are credited with the
+        campuses Epoch says they use (confident or likely), so a shared campus counts for both its owner and its user.
       </p>
       <button onClick={() => setOpen(!open)} style={{ fontSize: 12, color: '#4fb3ff' }}>{open ? 'Hide' : 'Show'} the metrics behind it</button>
       {open && (
