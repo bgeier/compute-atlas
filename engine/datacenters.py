@@ -439,7 +439,11 @@ async def refresh(force: bool = False) -> None:
             except Exception as e:  # noqa: BLE001
                 log.warning("geocoding failed: %s", e)
             _load()
-            from . import surroundings
+            from . import scalers, surroundings
+            try:
+                await scalers.refresh()
+            except Exception as e:  # noqa: BLE001
+                log.warning("scaler refresh failed: %s", e)
             try:
                 await surroundings.refresh()
             except Exception as e:  # noqa: BLE001

@@ -161,11 +161,11 @@ function Surroundings({ s }: { s: any }) {
       <table style={{ width: '100%', fontSize: 11, marginTop: 6 }}>
         <thead><tr style={{ color: '#9aa4b2', textAlign: 'left' }}><th>Year</th><th>Campus</th><th>Ring</th><th>Excess</th></tr></thead>
         <tbody>{yrs.map((y: any) => (
-          <tr key={y.year}><td>{y.year}</td><td>{y.site.toPrecision(3)}</td><td>{y.background.toPrecision(3)}</td>
+          <tr key={y.year}><td>{y.year}</td><td>{(y.site / 1e15).toFixed(2)}</td><td>{(y.background / 1e15).toFixed(2)}</td>
             <td style={{ color: (y.excess_pct ?? 0) > 10 ? '#ff7a59' : undefined }}>{y.excess_pct == null ? '—' : `${y.excess_pct > 0 ? '+' : ''}${y.excess_pct}%`}</td></tr>))}
         </tbody>
       </table>
-      {note(`Tropospheric NO₂ column${no2.units ? ` (${no2.units})` : ''}, yearly mean. NASA HAQAST oversampled Sentinel-5P TROPOMI, ~1 km. A rising excess over the ring points to a local source such as on-site turbines; roads and industry nearby also count.`)}
+      {note(`Tropospheric NO₂ column in 10¹⁵ molecules/cm², yearly mean. NASA HAQAST oversampled Sentinel-5P TROPOMI, ~1 km. A rising excess over the ring points to a local source such as on-site turbines; roads and industry nearby also count. Copernicus Sentinel data processed by ESA; Goldberg (GWU), 2024: HAQAST Sentinel-5P TROPOMI NO2 CONUS Annual L3 0.01° V2.4. NASA GES DISC, doi:10.5067/ACADNS5UBWPQ.`)}
     </>)}
   </>);
 }
@@ -281,6 +281,182 @@ function Dossier({ id, onClose }: { id: string; onClose: () => void }) {
   );
 }
 
+
+// ── scaler growth panel ───────────────────────────────────────────────────────
+const SERIES = '#3987e5';                 // one series per chart: the selected scaler
+const INK = '#e6e9ef', INK2 = '#9aa4b2', GRID = '#262b36';
+
+/** One measure over quarters. Lines get a crosshair; bars are their own hit targets. */
+function QChart({ rows, k, kind, unit, digits = 1, title }: {
+  rows: any[]; k: string; kind: 'line' | 'bar'; unit: string; digits?: number; title: string }) {
+  const [hover, setHover] = useState<number | null>(null);
+  const W = 520, H = 120, L = 40, B = 18;
+  const vals = rows.map((r) => r[k]);
+  const have = vals.filter((v) => v != null) as number[];
+  if (have.length < 2) return null;
+  const lo = Math.min(0, ...have), hi = Math.max(...have);
+  const X = (i: number) => L + (i + 0.5) * ((W - L) / rows.length);
+  const Y = (v: number) => H - B - ((v - lo) / (hi - lo || 1)) * (H - B - 8);
+  const bw = Math.max(2, (W - L) / rows.length - 3);
+  const solid: string[] = [], proj: string[] = [];
+  rows.forEach((r, i) => {
+    if (vals[i] == null) return;
+    const pt = `${X(i)},${Y(vals[i])}`;
+    (r.projected ? proj : solid).push(pt);
+    if (r.projected && proj.length === 1 && solid.length) proj.unshift(solid[solid.length - 1]);
+  });
+  const show = (v: number | null) => (v == null ? '—' : `${v.toLocaleString(undefined, { maximumFractionDigits: digits })} ${unit}`);
+  const h = hover != null ? rows[hover] : null;
+  const ticks = rows.map((r, i) => (r.q.endsWith('Q1') ? i : -1)).filter((i) => i >= 0);
+  return (
+    <figure style={{ margin: '10px 0 0' }}>
+      <figcaption style={{ fontSize: 12, color: INK, display: 'flex', gap: 8 }}>
+        <span>{title}</span>
+        <span style={{ marginLeft: 'auto', color: INK2 }}>{h ? <><b style={{ color: INK }}>{show(h[k])}</b> · {h.q}{h.projected ? ' (projected)' : ''}</> : ''}</span>
+      </figcaption>
+      <svg width="100%" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={title} style={{ display: 'block', touchAction: 'none' }}
+           onPointerLeave={() => setHover(null)}
+           onPointerMove={(e) => {
+             const r = (e.currentTarget as SVGSVGElement).getBoundingClientRect();
+             const x = ((e.clientX - r.left) / r.width) * W;
+             setHover(Math.max(0, Math.min(rows.length - 1, Math.floor((x - L) / ((W - L) / rows.length)))));
+           }}>
+        {[lo, hi].map((v, i) => (<g key={i}>
+          <line x1={L} x2={W} y1={Y(v)} y2={Y(v)} stroke={GRID} />
+          <text x={L - 4} y={Y(v) + 3} fill={INK2} fontSize={10} textAnchor="end">{v.toLocaleString(undefined, { maximumFractionDigits: 0 })}</text>
+        </g>))}
+        {ticks.map((i) => <text key={i} x={X(i)} y={H - 4} fill={INK2} fontSize={10} textAnchor="middle">{rows[i].q.slice(0, 4)}</text>)}
+        {kind === 'bar' && rows.map((r, i) => vals[i] == null ? null : (
+          <rect key={i} x={X(i) - bw / 2} width={bw} y={Math.min(Y(vals[i]), Y(0))} height={Math.max(1, Math.abs(Y(0) - Y(vals[i])))} rx={2}
+                fill={SERIES} fillOpacity={r.projected ? 0.35 : hover === i ? 1 : 0.85} />))}
+        {kind === 'line' && (<>
+          <polyline points={solid.join(' ')} fill="none" stroke={SERIES} strokeWidth={2} />
+          {proj.length > 1 && <polyline points={proj.join(' ')} fill="none" stroke={SERIES} strokeWidth={2} strokeDasharray="4 4" />}
+        </>)}
+        {hover != null && <line x1={X(hover)} x2={X(hover)} y1={4} y2={H - B} stroke={INK2} strokeWidth={1} />}
+        {kind === 'line' && hover != null && vals[hover] != null &&
+          <circle cx={X(hover)} cy={Y(vals[hover])} r={4} fill={SERIES} stroke="#0c0e14" strokeWidth={2} />}
+      </svg>
+    </figure>
+  );
+}
+
+function Tile({ label, value, delta }: { label: string; value: string; delta?: string }) {
+  return (
+    <div style={{ background: '#151924', border: `1px solid ${GRID}`, borderRadius: 6, padding: '6px 8px', minWidth: 0 }}>
+      <div style={{ fontSize: 11, color: INK2 }}>{label}</div>
+      <div style={{ fontSize: 18, fontWeight: 700, color: INK }}>{value}</div>
+      {delta && <div style={{ fontSize: 11, color: INK2 }}>{delta}</div>}
+    </div>
+  );
+}
+
+function GrowthPanel({ onClose }: { onClose: () => void }) {
+  const [data, setData] = useState<any>(null);
+  const [err, setErr] = useState('');
+  const [who, setWho] = useState('All');
+  const [table, setTable] = useState(false);
+  useEffect(() => {
+    fetch(E('/datacenters/scalers')).then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then(setData).catch(() => setErr('Could not load scaler data.'));
+  }, []);
+  const sc = data?.scalers?.[who];
+  const rows = (sc?.quarters || []).filter((r: any) => r.q >= '2023Q1');
+  const actual = rows.filter((r: any) => !r.projected);
+  const money = [...actual].reverse().find((r: any) => r.capex_bn != null || r.borrowed_bn != null);
+  const last = actual[actual.length - 1];
+  const sign = (v: number | null | undefined, d = 1) => v == null ? '—' : `${v > 0 ? '+' : ''}${v.toLocaleString(undefined, { maximumFractionDigits: d })}`;
+  const pct = (v: number | null | undefined) => v == null ? '' : ` (${sign(v)}%)`;
+  return (
+    <aside style={{ position: 'absolute', top: 0, left: 0, bottom: 0, width: 600, maxWidth: '100%', overflowY: 'auto', overflowX: 'hidden', zIndex: 12,
+                    background: 'rgba(12,14,20,0.98)', borderRight: `1px solid ${GRID}`, color: INK, padding: 16 }}>
+      <button onClick={onClose} style={{ float: 'right', color: INK2 }} aria-label="Close">✕</button>
+      <h2 style={{ fontSize: 18, fontWeight: 700 }}>How fast they build, and what they borrow</h2>
+      <p style={{ fontSize: 12, color: INK2, margin: '4px 0 10px' }}>
+        Power online at the AI campuses Epoch AI tracks, by owner, against capex, debt and finance leases from SEC filings.
+      </p>
+      {err && <p>{err}</p>}
+      {!data && !err && <p style={{ color: INK2 }}>Loading…</p>}
+      {data && (<>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }} role="tablist">
+          {Object.keys(data.scalers).map((n) => (
+            <button key={n} role="tab" aria-selected={who === n} onClick={() => setWho(n)}
+              style={{ padding: '3px 10px', borderRadius: 12, fontSize: 12, border: `1px solid ${GRID}`,
+                       background: who === n ? SERIES : 'transparent', color: who === n ? '#fff' : INK }}>{n}</button>))}
+        </div>
+        {last && (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 6, marginTop: 10 }}>
+            <Tile label={`Power online, ${last.q}`} value={`${(last.power_mw / 1000).toFixed(2)} GW`}
+                  delta={`${sign(last.power_mw_qoq, 0)} MW q/q${pct(last.power_mw_qoq_pct)}`} />
+            <Tile label="Campuses with power" value={String(last.campuses_online)} delta={`${sign(last.campuses_online_qoq, 0)} q/q · ${sc.campuses} tracked`} />
+            {money?.capex_bn != null && <Tile label={`Capex, ${money.q}`} value={`$${money.capex_bn.toFixed(1)}B`} delta={`${sign(money.capex_bn_qoq)}B q/q${pct(money.capex_bn_qoq_pct)}`} />}
+            {money?.borrowed_bn != null && <Tile label={`Debt + finance leases, ${money.q}`} value={`$${money.borrowed_bn.toFixed(0)}B`}
+                  delta={`${sign(money.borrowed_bn_qoq)}B q/q${pct(money.borrowed_bn_qoq_pct)}`} />}
+            {money?.mw_per_10bn_borrowed_ttm != null && <Tile label="MW added per $10B borrowed (4 qtrs)" value={money.mw_per_10bn_borrowed_ttm.toFixed(0)}
+                  delta={`${sign(money.mw_added_ttm, 0)} MW vs ${sign(money.borrowed_ttm_bn)}B`} />}
+          </div>)}
+
+        <QChart rows={rows} k="power_mw" kind="line" unit="MW" digits={0} title="Power online (MW; dashed = Epoch's projection)" />
+        <QChart rows={rows} k="power_mw_qoq" kind="bar" unit="MW" digits={0} title="Power added per quarter (MW)" />
+        {sc.sec ? (<>
+          <QChart rows={rows} k="capex_bn" kind="bar" unit="$B" title="Capex per quarter ($B, whole company)" />
+          <QChart rows={rows} k="borrowed_bn" kind="line" unit="$B" digits={0} title="Debt + finance leases ($B, end of quarter)" />
+          <QChart rows={rows} k="interest_bn" kind="bar" unit="$B" digits={2} title="Interest expense per quarter ($B)" />
+          <QChart rows={rows} k="mw_per_10bn_capex_ttm" kind="line" unit="MW" digits={0} title="MW added per $10B of capex (trailing 4 quarters)" />
+          <QChart rows={rows} k="mw_per_10bn_borrowed_ttm" kind="line" unit="MW" digits={0} title="MW added per $10B of new borrowing (trailing 4 quarters)" />
+        </>) : (
+          <p style={{ fontSize: 12, color: INK2, marginTop: 10 }}>
+            {who === 'All' ? 'Pick a company for spending and borrowing.' : `${who} doesn’t file quarterly with the SEC, so only its build-out is shown.`}
+          </p>)}
+
+        <button onClick={() => setTable(!table)} style={{ marginTop: 12, fontSize: 12, color: '#4fb3ff' }}>{table ? 'Hide' : 'Show'} the numbers</button>
+        {table && (
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', fontSize: 11, marginTop: 6, borderCollapse: 'collapse' }}>
+              <thead><tr style={{ color: INK2, textAlign: 'right' }}>
+                <th style={{ textAlign: 'left' }}>Qtr</th><th>MW</th><th>Δ MW</th><th>Δ %</th><th>Online</th>
+                {sc.sec && <><th>Capex $B</th><th>Debt+lease $B</th><th>Δ $B</th><th>Interest $B</th></>}
+              </tr></thead>
+              <tbody>{rows.map((r: any) => (
+                <tr key={r.q} style={{ textAlign: 'right', color: r.projected ? INK2 : INK }}>
+                  <td style={{ textAlign: 'left' }}>{r.q}{r.projected ? '*' : ''}</td><td>{fmt(r.power_mw)}</td><td>{sign(r.power_mw_qoq, 0)}</td>
+                  <td>{r.power_mw_qoq_pct == null ? '—' : `${sign(r.power_mw_qoq_pct)}%`}</td><td>{r.campuses_online}</td>
+                  {sc.sec && <><td>{fmt(r.capex_bn, 1)}</td><td title={r.debt_concept || ''}>{fmt(r.borrowed_bn, 1)}{r.leases_carried ? '†' : ''}</td>
+                    <td>{sign(r.borrowed_bn_qoq)}</td><td>{fmt(r.interest_bn, 2)}</td></>}
+                </tr>))}
+              </tbody>
+            </table>
+            <p style={{ fontSize: 10, color: INK2 }}>* Epoch projection. † Finance leases carried from the last annual report.</p>
+          </div>)}
+
+        <h3 style={{ fontSize: 13, fontWeight: 600, margin: '16px 0 6px' }}>Environment against growth, by year</h3>
+        <table style={{ width: '100%', fontSize: 11, borderCollapse: 'collapse' }}>
+          <thead><tr style={{ color: INK2, textAlign: 'right' }}>
+            <th style={{ textAlign: 'left' }}>Year</th><th>GW online</th><th>GW in high water stress</th><th>NO₂ excess (mean)</th><th>Campuses with NO₂</th></tr></thead>
+          <tbody>{sc.environment.map((e: any) => (
+            <tr key={e.year} style={{ textAlign: 'right' }}>
+              <td style={{ textAlign: 'left' }}>{e.year}</td><td>{e.gw_online.toFixed(2)}</td>
+              <td>{e.gw_high_water_stress.toFixed(2)}{e.gw_online ? ` (${Math.round(100 * e.gw_high_water_stress / e.gw_online)}%)` : ''}</td>
+              <td>{e.no2_excess_pct_mean == null ? '—' : `${sign(e.no2_excess_pct_mean)}%`}</td><td>{e.no2_campuses}</td>
+            </tr>))}
+          </tbody>
+        </table>
+        <p style={{ fontSize: 10, color: '#6b7280', marginTop: 4 }}>
+          NO₂ excess: each campus’s yearly NO₂ within 3 km over a 15–30 km ring, averaged over the campuses measured (continental US).
+          It changes as campuses are added, so read it next to GW online, not alone.
+        </p>
+
+        <p style={{ fontSize: 10, color: '#6b7280', marginTop: 10 }}>
+          Build-out: Epoch AI “AI data centers” (CC-BY 4.0), only the frontier campuses it tracks, credited to their owners (a campus with two
+          owners counts for both). Money: SEC EDGAR company filings, whole company, fiscal quarters mapped to the calendar quarter they end in.
+          Joint ventures and lease-backed vehicles kept off the balance sheet (such as Meta’s Hyperion financing) are not in debt;
+          operating leases are not included. Ratios set Epoch-tracked megawatts against company-wide money, so read them as a trend, not a unit cost.
+        </p>
+      </>)}
+    </aside>
+  );
+}
+
 export default function AtlasPage() {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<any>(null);
@@ -290,6 +466,7 @@ export default function AtlasPage() {
   const [q, setQ] = useState('');
   const [satellite, setSatellite] = useState(false);
   const [status, setStatus] = useState<any>(null);
+  const [growth, setGrowth] = useState(false);
 
   // data
   useEffect(() => {
@@ -412,6 +589,10 @@ export default function AtlasPage() {
             <input type="checkbox" checked={satellite} onChange={() => setSatellite(!satellite)} /> Satellite basemap
           </label>
         </div>
+        <button onClick={() => setGrowth(true)} style={{ marginTop: 10, width: '100%', padding: '6px 8px', borderRadius: 6, fontSize: 12,
+                  background: '#151924', border: '1px solid #262b36', textAlign: 'left' }}>
+          📈 Scaler growth vs borrowing →
+        </button>
         <div style={{ fontSize: 11, color: '#9aa4b2', marginTop: 8 }}>
           AI campus color: <span style={{ color: STATUS_COLOR.operational }}>operational</span> ·{' '}
           <span style={{ color: STATUS_COLOR['under construction'] }}>building</span> ·{' '}
@@ -423,10 +604,11 @@ export default function AtlasPage() {
             loaded{status.refreshing ? ', fetching more…' : ''}
           </div>)}
         <div style={{ fontSize: 10, color: '#6b7280', marginTop: 8 }}>
-          Data: Epoch AI “AI data centers” (CC-BY 4.0) · © OpenStreetMap contributors (ODbL) · PeeringDB · WRI Aqueduct 4.0 (CC-BY 4.0) · EPA ECHO · NASA HAQAST / Copernicus Sentinel-5P
+          Data: Epoch AI “AI data centers” (CC-BY 4.0) · © OpenStreetMap contributors (ODbL) · PeeringDB · WRI Aqueduct 4.0 (CC-BY 4.0) · EPA ECHO · SEC EDGAR · NASA HAQAST / Copernicus Sentinel-5P
         </div>
       </div>
       {sel && <Dossier id={sel} onClose={() => setSel(null)} />}
+      {growth && <GrowthPanel onClose={() => setGrowth(false)} />}
     </main>
   );
 }

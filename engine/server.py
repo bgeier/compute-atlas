@@ -104,6 +104,13 @@ async def datacenters_refresh():
     return {"status": "started"}
 
 
+@app.get("/datacenters/scalers")
+async def datacenters_scalers():
+    """Quarterly build-out (Epoch AI) against capex, debt and leases (SEC filings), per scaler."""
+    from . import scalers
+    return await asyncio.to_thread(scalers.summary)
+
+
 @app.get("/datacenters/site/{site_id:path}")
 async def datacenters_site(site_id: str):
     """One site's full dossier record (ids look like epoch:colossus-2, osm:way/123, pdb:45)."""

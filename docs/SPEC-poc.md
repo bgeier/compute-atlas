@@ -109,6 +109,26 @@ Electricity prices were considered and left out: retail rates are set per utilit
 neighborhood, and the data center effect is spread across whole grids and delayed by rate cases.
 Wholesale prices at grid nodes (PJM first) are the better signal for a later phase.
 
+## Scaler growth panel
+
+A button on `/atlas` opens a panel (`engine/scalers.py`, `GET /datacenters/scalers`) comparing how
+fast each scaler builds with what it spends and borrows, by calendar quarter:
+
+- **Build** (Epoch AI timelines, by owner): power online, MW added (absolute and % q/q), campuses
+  with power. Quarters not yet over are Epoch's projections and drawn dashed.
+- **Money** (SEC EDGAR XBRL company facts, keyless, generic User-Agent): capex, debt, finance
+  leases and interest per quarter for Microsoft, Alphabet, Amazon, Meta, Oracle and CoreWeave.
+  Flows are derived from 3-month, year-to-date and annual spans; balance sheet items use one
+  consistent field per company, filling gaps only from fields that agree with it.
+- **Ratios** over trailing four quarters: MW added per $10B of capex, and per $10B of new debt plus
+  finance leases.
+- **Environment against growth**, by year: GW online, GW in high or extremely high water stress,
+  and the mean NO2 excess over the campuses measured.
+
+Limits: Epoch covers only frontier campuses, while the money is company-wide, so the ratios are a
+trend, not a unit cost. Off-balance-sheet vehicles (Meta's Hyperion financing) and operating leases
+are not in the debt figures. Private builders (OpenAI, SpaceXAI) show build-out only.
+
 ## UI: `/atlas`
 
 - Full-screen MapLibre map, dark basemap, globe or flat.

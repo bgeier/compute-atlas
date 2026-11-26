@@ -237,8 +237,10 @@ async def _no2_window(c: httpx.AsyncClient, url: str, lay: dict, lat: float, lon
     j0 = round((lon - lay["lon0"]) / lay["dlon"])
     ia, ib = max(0, i0 - half_lat), min(lay["nlat"] - 1, i0 + half_lat)
     ja, jb = max(0, j0 - half_lon), min(lay["nlon"] - 1, j0 + half_lon)
-    sel = "".join(f"[0:0]" for _ in lay["dims"][:-2]) + f"[{ia}:{ib}][{ja}:{jb}]"
-    vals = _ascii_values((await c.get(f'{url}.ascii?{lay["var"]}{sel}')).raise_for_status().text)
+    # DAP4 CSV (the DAP2 .ascii form adds a longitude row); brackets must be percent-encoded.
+    sel = "".join("[0:0]" for _ in lay["dims"][:-2]) + f"[{ia}:{ib}][{ja}:{jb}]"
+    sel = sel.replace("[", "%5B").replace("]", "%5D")
+    vals = _ascii_values((await c.get(f'{url}.dap.csv?dap4.ce=/{lay["var"]}{sel}')).raise_for_status().text)
     ncol = jb - ja + 1
     if len(vals) != (ib - ia + 1) * ncol:
         raise ValueError(f"expected {(ib - ia + 1) * ncol} values, got {len(vals)}")
@@ -281,7 +283,11 @@ async def _no2(c: httpx.AsyncClient) -> None:
                 try:
                     lay = await _layout(c, granules[-1]["url"])
                 except (httpx.HTTPError, ValueError, ET.ParseError) as e:
-                    cache["meta"] = {"configured": True, "error": f"could not read the NO2 product ({e})"[:300]}
+                    denied = isinstance(e, httpx.HTTPStatusError) and e.response.status_code in (401, 403)
+                    cache["meta"] = {"configured": True, "error": (
+                        "NASA refused access. In your Earthdata profile (urs.earthdata.nasa.gov), approve the "
+                        "“NASA GESDISC DATA ARCHIVE” application and accept its EULA, then restart the app."
+                        if denied else f"could not read the NO2 product ({e})"[:300])}
                     dc._write("surroundings/no2.json", cache)
                     raise
                 cache["meta"] = {"configured": True, "units": lay["units"], "variable": lay["var"]}
