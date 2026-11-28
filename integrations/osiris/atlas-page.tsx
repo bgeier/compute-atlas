@@ -224,9 +224,42 @@ function FuelMix({ mix: raw }: { mix: Record<string, number> }) {
     <span key={f}>{i > 0 && ' · '}<span style={{ color: FUEL_COLOR(f) }}>●</span> {FUEL_LABEL(f)} {fmt(mw)} MW</span>))}</span>);
 }
 
-function PowerNearby({ p }: { p: any }) {
+// Candidate utilities for the campus's county, from EIA-861 (engine/utility.py).
+function UtilityBlock({ u }: { u: any }) {
+  if (!u) return null;
+  const sub = { fontSize: 12, color: '#9aa4b2', marginTop: 8 } as const;
+  if (!u.configured) return <div style={sub}>Utility: EIA-861 data not loaded yet.</div>;
+  const c = (v: any) => (v == null ? '—' : `${fmt(v, 1)}¢`);
+  const price = (x: any) => (!x ? '—' : x.price != null
+    ? <>{c(x.price)}{x.delivery_price != null && <span style={{ color: '#9aa4b2' }}> · delivery only {c(x.delivery_price)}</span>}</>
+    : x.delivery_price != null ? <span>delivery only {c(x.delivery_price)}</span> : '—');
+  return (<>
+    <div style={sub}>Utility · {u.county || 'county unknown'}{u.state ? `, ${u.state}` : ''}
+      {u.candidates?.length > 1 ? ` · ${u.candidates.length} utilities serve the county` : ''}</div>
+    {u.candidates?.length ? (
+      <table style={{ width: '100%', fontSize: 11, marginTop: 4 }}>
+        <thead><tr style={{ color: '#9aa4b2', textAlign: 'left' }}><th>Utility</th><th>Commercial</th><th>Industrial</th></tr></thead>
+        <tbody>{u.candidates.map((x: any) => (<tr key={x.id}>
+          <td>{x.name}<span style={{ color: '#6b7280' }}> · {x.ownership || '—'}</span></td>
+          {x.short_form && x.total_price != null
+            ? <td colSpan={2} style={{ color: '#9aa4b2' }}>{c(x.total_price)} all customers (short form)</td>
+            : <><td>{price(x.commercial)}</td><td>{price(x.industrial)}</td></>}
+        </tr>))}
+        <tr style={{ color: '#9aa4b2' }}><td>{u.state} average</td><td>{c(u.state_avg?.commercial)}</td><td>{c(u.state_avg?.industrial)}</td></tr>
+        </tbody>
+      </table>) : <div style={{ fontSize: 12 }}>No utility listed for this county.</div>}
+    {u.retail_choice && <div style={{ fontSize: 11, color: '#f5b83d', marginTop: 4 }}>{u.retail_choice}</div>}
+    <p style={{ fontSize: 10, color: '#6b7280', marginTop: 4 }}>
+      US Energy Information Administration, EIA-861 ({u.year}): average retail price (revenue ÷ sales) in ¢/kWh, each utility's statewide
+      average, ranked by industrial sales. {u.note} A campus this size usually has its own contract. Delivery only is the wires charge paid
+      by customers who buy energy from a competitive supplier. County from the FCC Census Area API.
+    </p>
+  </>);
+}
+
+function PowerNearby({ p, u }: { p: any; u?: any }) {
   const h3 = { fontSize: 13, fontWeight: 600, margin: '14px 0 6px' } as const;
-  if (!p.configured) return (<><h3 style={h3}>Power nearby</h3><p style={{ fontSize: 12, color: '#9aa4b2' }}>EIA data not loaded yet.</p></>);
+  if (!p.configured) return (<><h3 style={h3}>Power nearby</h3><p style={{ fontSize: 12, color: '#9aa4b2' }}>EIA data not loaded yet.</p><UtilityBlock u={u} /></>);
   const row = (k: string, v: any) => (<div style={{ display: 'flex', gap: 8, fontSize: 12, padding: '2px 0' }}>
     <span style={{ color: '#9aa4b2', minWidth: 110 }}>{k}</span><span>{v}</span></div>);
   return (<>
@@ -266,6 +299,7 @@ function PowerNearby({ p }: { p: any }) {
       Distance from the campus point. A large campus draws from the regional grid, so generation nearby is context, not its supply;
       adjacent plants mostly predate the campus. "Possibly built for the campus" is a timing and name match, not a contract. On-site turbines that aren't registered with EIA don't appear.
     </p>
+    <UtilityBlock u={u} />
   </>);
 }
 
@@ -396,7 +430,7 @@ function Dossier({ id, onClose }: { id: string; onClose: () => void }) {
           </div>
         </>)}
         {s.source === 'epoch' && <Surroundings s={s} />}
-        {s.power && <PowerNearby p={s.power} />}
+        {s.power && <PowerNearby p={s.power} u={s.utility} />}
         {s.sources?.length > 0 && (<>
           <h3 style={{ fontSize: 13, fontWeight: 600, margin: '14px 0 6px' }}>Sources</h3>
           <ul style={{ fontSize: 12, paddingLeft: 16, listStyle: 'disc' }}>
