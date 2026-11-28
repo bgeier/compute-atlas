@@ -1,4 +1,4 @@
-"""Boot the PYTHIA engine (FastAPI + Kalshi WS + autoscan loop)."""
+"""Boot the compute-atlas engine (FastAPI + the atlas's background source refresh)."""
 from __future__ import annotations
 
 import uvicorn
