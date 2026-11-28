@@ -94,6 +94,18 @@ jobs up to 6 hours, and scheduled workflows in public repos pause after 60 days 
 activity (the weekly data commits should count; check after launch). If traffic outgrows Pages,
 the same build deploys to Cloudflare Pages (unlimited bandwidth, free) without code changes.
 
+### Deploying
+
+`.github/workflows/deploy.yml` builds `site/` with the `data` branch's `published/` (and
+`imagery/`, once it exists) copied into `site/public/data/`, and deploys it to Pages. It runs on a
+push to `main` under `site/`, after each successful `refresh`, and by hand.
+
+- **One-time setup:** Settings → Pages → Source: **GitHub Actions**. The `data` branch must exist
+  (run `refresh` once) or the deploy fails with a message saying so.
+- **Pages needs a public repo or a paid plan** (#13), so the first deploy waits for that.
+- **Custom domain later:** add it under Settings → Pages (and a `CNAME` in `site/public/`), turn on
+  HTTPS, and set `ATLAS_BASE` to `/`. Until then the site is bgeier.github.io/compute-atlas.
+
 ## Cost (per two weeks)
 
 | Item | Quiet (2k visits) | Steady (25k visits) | Viral day (+200k visits) |

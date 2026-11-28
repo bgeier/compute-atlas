@@ -1,0 +1,93 @@
+# Build site/ with the published data from the `data` branch and deploy it to GitHub Pages.
+# Setup: Settings -> Pages -> Source: "GitHub Actions". See docs/PLAN-public.md ("Deploying").
+name: deploy
+
+on:
+  push:
+    branches: [main]
+    paths: ["site/**"]
+  workflow_run:
+    workflows: [refresh]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    # After a refresh, deploy only if it succeeded.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Check that the data branch exists
+        run: |
+          if ! git ls-remote --exit-code --heads origin data > /dev/null; then
+            echo "::error::No 'data' branch in this repository. Run the 'refresh' workflow first; it publishes the site data to the 'data' branch under published/."
+            exit 1
+          fi
+
+      - name: Check out the data branch
+        uses: actions/checkout@v4
+        with:
+          ref: data
+          path: data
+
+      - name: Copy published data into site/public/data
+        run: |
+          if [ ! -d data/published ]; then
+            echo "::error::The 'data' branch has no published/ directory. Run the 'refresh' workflow first."
+            exit 1
+          fi
+          mkdir -p site/public/data
+          cp -R data/published/. site/public/data/
+          if [ -d data/imagery ]; then
+            cp -R data/imagery site/public/data/
+          else
+            echo "No imagery/ on the data branch yet; deploying without it."
+          fi
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Install
+        working-directory: site
+        run: npm ci
+
+      - name: Build
+        working-directory: site
+        env:
+          ATLAS_BASE: /compute-atlas/
+        run: npm run build
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
