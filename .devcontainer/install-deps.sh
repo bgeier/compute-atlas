@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs in the one-shot `deps` service on every open: Python deps for the engine, then an
-# Osiris checkout in vendor/osiris with Pythia's overlay and its npm dependencies.
+# Osiris checkout in vendor/osiris with the atlas overlay and its npm dependencies.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."

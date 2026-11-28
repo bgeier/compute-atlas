@@ -2,16 +2,14 @@
 __pycache__/
 *.pyc
 .env
-runs/*.jsonl
 *.pem
 .DS_Store
-# raw screen recording — the compressed screenshots/demo.mp4 is committed instead
-Screen Recording.mov
 *.mov
-runs/*.json
-runs/briefs/
+
+# Local engine state: the atlas caches (runs/datacenters/) and anything else written there
+runs/*
+!runs/.gitkeep
 
 # Osiris checkout used by the dev container (cloned by .devcontainer/install-deps.sh)
 vendor/
 .devcontainer/.env
-runs/datacenters/

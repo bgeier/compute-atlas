@@ -13,7 +13,7 @@
   // Runs on the host. Local settings live in .devcontainer/.env, which is gitignored.
   "initializeCommand": "test -f .devcontainer/.env || cp .devcontainer/.env.example .devcontainer/.env",
 
-  // The UI (:3010) and engine (:8088) are published by compose itself.
+  // The UI (:3020) and engine (:8098) are published by compose itself.
 
   "customizations": {
     "vscode": {
