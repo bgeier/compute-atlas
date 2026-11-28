@@ -1,0 +1,4 @@
+node_modules/
+dist/
+# The data comes from `python -m engine.export --out site/public/data`; it isn't committed.
+public/data/
