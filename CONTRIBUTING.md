@@ -1,65 +1,32 @@
-# Contributing to PYTHIA
+# Contributing to Compute Atlas
 
-Thanks for wanting to help. PYTHIA is a **local, keyless world-watching prediction oracle**, and contributions that keep it that way — fast, private, and free — are very welcome.
+Thanks for helping. The most useful contributions are better sources: a filing, permit, utility
+document or credible report that confirms, corrects or adds to what a campus dossier says.
 
-`main` is protected: all changes land through a **pull request** that gets reviewed and approved. Push directly to your fork, then open a PR here.
+## Corrections and new sites
 
-## Ground rules (the PYTHIA ethos)
+Open an issue with the site, what is wrong or missing, and a link to the source. Please link pages
+that are publicly readable. We cite only pages we have read, so a claim without a link can't go in.
 
-Please keep these in mind — a PR that breaks them will be asked to change:
+## Ground rules for changes
 
-1. **Keyless and free.** Every data source must work with **no API key, no account, and no cost.** If a feed needs a key or a paid tier, it doesn't belong in core. (We turned down ACLED for exactly this reason; UNHCR, WHO, World Bank, OONI, GDELT, DeepStateMap, etc. are the kind of sources we use.)
-2. **Local-first.** No cloud services, no telemetry, no phoning home. It runs on the user's hardware.
-3. **No secrets, ever.** Never commit `.env`, keys, tokens, or personal data. `.env`, `*.pem`, and `runs/*.jsonl` are gitignored — keep it that way.
-4. **Small, focused PRs.** One feature or fix per PR is much easier to review and merge.
-
-## How the repo is laid out
-
-| Path | What it is |
-|---|---|
-| `engine/` | The PYTHIA oracle — Python + FastAPI. Pulls & fuses feeds (`osiris_intake`, `world_state`), runs the forecast + chat (`oracle`), the persona swarm (`swarm`), and the API (`server`). **This is the code that lives here.** |
-| `integrations/osiris/` | An **overlay** applied on top of a separate [Osiris](https://github.com/simplifaisoul/osiris) checkout — the predictions deck, chat, map layers, and API routes. Osiris itself is **not** redistributed; see `integrations/osiris/INSTALL.md`. |
-| `run-all.sh` · `PYTHIA.app` | One-tap launchers. |
+1. **Every claim has a source.** Hand-kept data (`engine/data/planned.json`,
+   `engine/data/reported_users.json`) lists the pages each entry comes from. Unconfirmed claims say
+   "reported", and disputed ones are flagged.
+2. **Only data we may republish goes on the public site.** Check the source's license or terms before
+   adding it, and gate anything that isn't cleared behind `PUBLIC` (see `engine/export.py`).
+3. **No secrets or personal data.** Never commit `.env`, `.devcontainer/.env`, keys or tokens.
+4. **Small, focused PRs.** One feature, fix or source per PR.
 
 ## Dev setup
 
-**Prerequisites**
-- [Ollama](https://ollama.com) running with a chat model pulled (`ollama pull llama3.1`).
-- A [Osiris](https://github.com/simplifaisoul/osiris) checkout with the overlay applied — see [`integrations/osiris/INSTALL.md`](integrations/osiris/INSTALL.md).
-- Python 3.11+ and [uv](https://docs.astral.sh/uv/).
+Everything runs in the dev container. See [.devcontainer/README.md](.devcontainer/README.md) and
+the "Run it locally" section of the [README](README.md). Don't run `uv sync` or `npm install` on the
+host.
 
-```bash
-git clone https://github.com/<your-username>/Pythia && cd Pythia
-cp .env.example .env
-./run-all.sh          # Osiris on :3000, engine on :8088
-```
+Before opening a PR:
 
-## Before you open a PR
-
-- **Engine changes:** confirm it imports and runs —
-  ```bash
-  uv run python -c "import engine.server"
-  ```
-- **UI / overlay changes:** typecheck in your Osiris checkout —
-  ```bash
-  npx tsc --noEmit
-  ```
-- Match the surrounding code (typed Python, TypeScript strict, the existing style).
-- If it's visual, drop a screenshot in the PR.
-
-## Adding a new layer / data source
-
-Most-wanted contributions are new **keyless** feeds. The pattern:
-1. Add an Osiris route under `integrations/osiris/routes/` that fetches the source and returns clean GeoJSON/JSON.
-2. Wire it into the map (source + layer + toggle) and note the edit in `INSTALL.md`.
-3. Feed it to the oracle in `engine/osiris_intake.py` (add to `FEEDS` + a small summarizer) so predictions can use it.
-
-Country-level layers can reuse `integrations/osiris/lib/countryCentroids.ts` (ISO3 / ISO2 / name → coordinates, no geocoding key needed).
-
-## Reporting bugs & ideas
-
-Open an [issue](https://github.com/jangles-byte/Pythia/issues) — for bugs, include what you did, what happened, and the relevant logs. Feature ideas and new keyless sources are very welcome too.
-
-## License
-
-By contributing, you agree your work is licensed under the project's [MIT License](LICENSE).
+- The engine still imports: `uv run python -c "import engine.server"`.
+- The site type-checks and builds: `cd site && npm run build`.
+- An export still passes the checks against the last one:
+  `python -m engine.checks --new <new export> --old <old export>`.
