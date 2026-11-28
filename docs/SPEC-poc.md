@@ -173,8 +173,7 @@ centers are, not their effect on water.
     plus the current Esri view; click one to enlarge.
   - Sources as links; raw tags for OSM/PeeringDB.
   - Attribution for every source shown.
-- Reachable at `http://localhost:3020/atlas` (compute-atlas uses its own ports so it can run next
-  to Pythia).
+- Reachable at `http://localhost:3020/atlas`.
 
 ## Acceptance criteria
 
@@ -205,4 +204,4 @@ centers are, not their effect on water.
 3. Power and permits: interconnection queues, gas turbine air permits, FAA crane filings.
 4. Money: hyperscaler capex, debt and bond issuance from EDGAR; Treasury rates and FRED spreads;
    link each site to its owner's financials.
-5. Pythia's forecasting, retargeted at the build-out.
+5. Forecasting, retargeted at the build-out.

@@ -11,68 +11,11 @@ index a878345..a78f518 100644
        },
        // Using Next.js fetch cache options to heavily cache tiles locally
        next: {
-diff --git a/src/app/page.tsx b/src/app/page.tsx
-index 2fce0a7..4aa77f5 100644
---- a/src/app/page.tsx
-+++ b/src/app/page.tsx
-@@ -15,6 +15,15 @@ import ViewPresets from '@/components/ViewPresets';
- import KeyboardShortcuts from '@/components/KeyboardShortcuts';
- import GlobalStatusBar from '@/components/GlobalStatusBar';
- import LiveAlerts from '@/components/LiveAlerts';
-+// ── PYTHIA overlay (minimal wiring; see Pythia's integrations/osiris/INSTALL.md) ──
-+import PanelModal from '@/components/PanelModal';
-+import PythiaPanel from '@/components/PythiaPanel';
-+import PythiaStatus from '@/components/PythiaStatus';
-+import FloatingWindow from '@/components/FloatingWindow';
-+import ChatBox from '@/components/ChatBox';
-+import GlobalHealthScore from '@/components/GlobalHealthScore';
-+import SignalNotifier from '@/components/SignalNotifier';
-+import { Eye, MessageSquare } from 'lucide-react';
- 
- const OsirisMap = dynamic(() => import('@/components/OsirisMap'), { ssr: false });
- const LayerPanel = dynamic(() => import('@/components/LayerPanel'));
-@@ -98,6 +107,8 @@ export default function Dashboard() {
-   const [regionDossier, setRegionDossier] = useState<any>(null);
-   const [dossierLoading, setDossierLoading] = useState(false);
-   const [showSplash, setShowSplash] = useState(true);
-+  const [showPythia, setShowPythia] = useState(false);
-+  const [showPythiaChat, setShowPythiaChat] = useState(false);
-   const [activeCamera, setActiveCamera] = useState<any>(null);
-   const [spaceWeather, setSpaceWeather] = useState<any>(null);
-   const [showLayers, setShowLayers] = useState(true);
-@@ -1286,6 +1297,27 @@ export default function Dashboard() {
-         [?] SHORTCUTS · [F] FULLSCREEN · [S] SHARE · [R] RESET VIEW
-       </div>
- 
-+      {/* ── PYTHIA ── */}
-+      <SignalNotifier />
-+      <div className="desktop-only"><GlobalHealthScore /></div>
-+      <div className="fixed z-[450] bottom-[44px] left-1/2 -translate-x-1/2 flex items-center gap-2 glass-panel px-2 py-1.5" style={{ borderRadius: 14 }}>
-+        <button onClick={() => setShowPythia(true)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-mono text-[11px] tracking-widest text-[var(--gold-primary)] hover:bg-white/10">
-+          <Eye size={14} /> PYTHIA
-+        </button>
-+        <button onClick={() => setShowPythiaChat(v => !v)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-mono text-[11px] tracking-widest text-[var(--cyan-primary)] hover:bg-white/10">
-+          <MessageSquare size={14} /> ASK
-+        </button>
-+        <PythiaStatus compact />
-+      </div>
-+      <PanelModal open={showPythia} onClose={() => setShowPythia(false)} title="PYTHIA" subtitle="Oracle deck" icon={<Eye size={16} />} width={1040}>
-+        <PythiaPanel embedded onLocate={(lat, lng) => { setShowPythia(false); setFlyToLocation({ lat, lng, zoom: 5, ts: Date.now() }); }} />
-+      </PanelModal>
-+      {showPythiaChat && (
-+        <FloatingWindow title="Ask the oracle" icon={<MessageSquare size={14} />} initial={{ x: 80, y: 120, w: 420, h: 520 }} z={500} onClose={() => setShowPythiaChat(false)} onFocus={() => {}}>
-+          <ChatBox />
-+        </FloatingWindow>
-+      )}
-+
- 
-     </main>
-   );
 diff --git a/src/middleware.ts b/src/middleware.ts
-index 92617e5..ec7cf79 100644
+index 92617e5..815e156 100644
 --- a/src/middleware.ts
 +++ b/src/middleware.ts
-@@ -1,39 +1,8 @@
+@@ -1,39 +1,14 @@
  import { NextResponse } from 'next/server';
 -import type { NextRequest, NextFetchEvent } from 'next/server';
 -
@@ -108,10 +51,16 @@ index 92617e5..ec7cf79 100644
 -  }).catch(() => {});
 -
 -  event.waitUntil(Promise.all([pageView, ipEvent]));
++import type { NextRequest } from 'next/server';
  
-+// Pythia: upstream Osiris posted every page view (with the visitor's IP and user agent) to
-+// its author's Umami analytics host. Disabled; this middleware now does nothing.
-+export function middleware() {
++// compute-atlas: upstream Osiris posted every page view (with the visitor's IP and user agent)
++// to its author's Umami analytics host. Disabled. The atlas is the app, so / goes to /atlas.
++export function middleware(request: NextRequest) {
++  if (request.nextUrl.pathname === '/') {
++    const url = request.nextUrl.clone();
++    url.pathname = '/atlas';
++    return NextResponse.redirect(url);
++  }
    return NextResponse.next();
  }
  

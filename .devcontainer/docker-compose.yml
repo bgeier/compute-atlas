@@ -1,9 +1,6 @@
-# Pythia = the engine in this repo (FastAPI, :8088) + an Osiris checkout with Pythia's overlay
-# (Next.js globe, :3000 inside the container). Osiris is cloned into vendor/osiris (gitignored)
+# compute-atlas = the engine in this repo (FastAPI, :8088) + an Osiris checkout with the atlas
+# overlay (Next.js, :3000 inside the container). Osiris is cloned into vendor/osiris (gitignored)
 # by install-deps.sh, so nothing is installed on the Mac.
-#
-# The LLM is Ollama on the Mac, reached at host.docker.internal:11434. Ollama inside Docker on
-# macOS can't use the GPU, so it stays on the host; the container only talks to its HTTP API.
 
 x-dev-build: &dev-build
   context: .
@@ -25,9 +22,9 @@ services:
       - venv:/workspace/.venv
       - osiris-node-modules:/workspace/vendor/osiris/node_modules
       - osiris-next:/workspace/vendor/osiris/.next
-      # No ~/.ssh mount: agents here read untrusted world-feed text (via the pythia MCP server),
-      # so they must not be able to read private keys. VS Code forwards your SSH agent into the
-      # container for git push; from a terminal, push from the Mac.
+      # No ~/.ssh mount: agents here read text from public sources (site names, filings, web
+      # pages), so they must not be able to read private keys. VS Code forwards your SSH agent
+      # into the container for git push; from a terminal, push from the Mac.
       # Claude Code state (chat history, login, memory) survives container rebuilds.
       - claude-config:/home/node/.claude
       # Keep Codex login, settings, and history in a project-scoped Docker volume.
@@ -36,8 +33,7 @@ services:
     environment:
       CLAUDE_CONFIG_DIR: /home/node/.claude
       UV_LINK_MODE: copy
-      PYTHIA_ENGINE_URL: http://app:8088
-      OSIRIS_URL: http://app:3000
+      ENGINE_URL: http://app:8088
     depends_on:
       deps:
         condition: service_completed_successfully
@@ -67,28 +63,20 @@ services:
         required: false
     environment:
       UV_LINK_MODE: copy
-      OSIRIS_URL: http://localhost:3000
       # 0.0.0.0 inside the container so compose can publish it (on the Mac's loopback only)
       # and the dev container can reach it as app:8088.
       ENGINE_HOST: 0.0.0.0
       ENGINE_PORT: "8088"
       # Host names the engine answers to (blocks DNS-rebinding from web pages).
       ENGINE_ALLOWED_HOSTS: localhost,127.0.0.1,::1,app
-      PYTHIA_ENGINE_URL: http://localhost:8088
+      # Where the UI's /api/engine proxy forwards to.
+      ENGINE_URL: http://localhost:8088
       NEXT_TELEMETRY_DISABLED: "1"
-      LLM_BASE_URL: ${LLM_BASE_URL:-http://host.docker.internal:11434/v1}
-      LLM_API_KEY: ${LLM_API_KEY:-ollama}
-      LLM_MODEL: ${LLM_MODEL:-qwen3:14b}
-      # Don't forecast on every start: it keeps the Mac's GPU busy for minutes. Press Predict
-      # in the deck instead, or set BOOT_FORECAST=true in .env.
-      BOOT_FORECAST: ${BOOT_FORECAST:-false}
       # prod = build Osiris once and serve it (fast loads); dev = Next dev server (instant reloads).
       OSIRIS_MODE: ${OSIRIS_MODE:-prod}
-      # No ~/MiroFish inside the container; point the fallback somewhere empty.
-      MIROFISH_DIR: /nonexistent
     volumes: *workspace
     ports:
-      # Bound to the Mac's loopback so Pythia stays private to this computer.
+      # Bound to the Mac's loopback so the app stays private to this computer.
       - "127.0.0.1:${UI_PORT:-3020}:3000"
       - "127.0.0.1:${ENGINE_HOST_PORT:-8098}:8088"
     depends_on:
