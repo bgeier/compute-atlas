@@ -479,6 +479,8 @@ function Scorecard({ card }: { card: any }) {
     return v == null ? '—' : v.toLocaleString(undefined, { maximumFractionDigits: 1 });
   };
   const head = { color: INK2 } as const;
+  // A public build carries no share prices: without market cap, hide it and the ratio built on it.
+  const hasMcap = card.rows.some((r: any) => r.metrics?.market_cap_bn != null);
   return (
     <section style={{ marginTop: 10 }}>
       <div style={{ overflowX: 'auto' }}>
@@ -525,11 +527,11 @@ function Scorecard({ card }: { card: any }) {
                       <td key={r.scaler}>{val(r, m.key)}{r.ranks[m.key] != null && <span style={{ color: INK2 }}> #{r.ranks[m.key]}</span>}</td>))}
                   </tr>))])}
               <tr><td colSpan={card.rows.length + 1} style={{ color: INK2, paddingTop: 6 }}>Context (not scored)</td></tr>
-              <tr style={{ textAlign: 'right' }}>
+              {hasMcap && <tr style={{ textAlign: 'right' }}>
                 <td style={{ textAlign: 'left' }}>Market cap ($B)</td>
                 {card.rows.map((r: any) => <td key={r.scaler}>{val(r, 'market_cap_bn')}</td>)}
-              </tr>
-              {(card.context || []).map((m: any) => (
+              </tr>}
+              {(card.context || []).filter((m: any) => hasMcap || m.key !== 'debt_to_mcap_pct').map((m: any) => (
                 <tr key={m.key} style={{ textAlign: 'right' }}>
                   <td style={{ textAlign: 'left' }}>{m.label}</td>
                   {card.rows.map((r: any) => <td key={r.scaler}>{val(r, m.key)}</td>)}
@@ -537,10 +539,9 @@ function Scorecard({ card }: { card: any }) {
             </tbody>
           </table>
           <p style={{ fontSize: 10, color: '#6b7280', marginTop: 4 }}>
-            Why these aren’t scored: market cap moves with sentiment, so debt looks smallest exactly when risk is building. Epoch tracks about
+            Why these aren’t scored: {hasMcap && 'market cap moves with sentiment, so debt looks smallest exactly when risk is building. '}Epoch tracks about
             100 frontier campuses, not whole fleets, so MW per capex penalises whoever builds most outside them. NO₂ at ~1 km mixes in roads
-            and industry and can’t show a campus caused a change. Market cap: latest price (Yahoo, as Osiris uses) × diluted shares from the
-            latest filing. Build and siting cover only Epoch’s campuses; money is company-wide. “No cash flow”: operating cash flow not
+            and industry and can’t show a campus caused a change.{hasMcap && ' Market cap: latest price (Yahoo, as Osiris uses) × diluted shares from the latest filing.'} Build and siting cover only Epoch’s campuses; money is company-wide. “No cash flow”: operating cash flow not
             positive over the year, ranked worst.
           </p>
         </div>)}
