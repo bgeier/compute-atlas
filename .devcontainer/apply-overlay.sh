@@ -1,16 +1,21 @@
 #!/usr/bin/env bash
-# Applies Pythia's Osiris overlay (integrations/osiris) to vendor/osiris.
-#  1. Copies the overlay's own files (components, lib, API routes, /tv page) into place,
-#     using the file map in integrations/osiris/INSTALL.md. Re-run safe: they are overwritten.
-#  2. Applies .devcontainer/osiris-overlay.patch: the edits to Osiris's own files
-#     (page.tsx etc.), which INSTALL.md only describes in prose. Skipped if already applied.
+# Applies the atlas overlay (integrations/osiris) to vendor/osiris.
+#  0. Resets vendor/osiris to its pinned commit: reverts edits to Osiris's own files and removes
+#     untracked files under src/ (overlay files from an earlier version), so the result depends
+#     only on this repo. Ignored files (node_modules, .next) are left alone.
+#  1. Copies the overlay's own files (pages and API routes) into place, using the file map in
+#     integrations/osiris/INSTALL.md.
+#  2. Applies .devcontainer/osiris-overlay.patch: the edits to Osiris's own files.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 SRC=integrations/osiris
 DST=vendor/osiris
 
-# Components: every top-level .tsx except pages. A page <name>-page.tsx becomes /<name>.
+git -C "$DST" checkout -q -- .
+git -C "$DST" clean -fdq -- src
+
+# Pages: <name>-page.tsx becomes /<name>. Any other top-level .tsx is a component.
 for f in "$SRC"/*.tsx; do
   name="$(basename "$f")"
   case "$name" in
@@ -21,9 +26,6 @@ for f in "$SRC"/*.tsx; do
   esac
 done
 
-mkdir -p "$DST/src/lib"
-cp "$SRC"/lib/*.ts "$DST/src/lib/"
-
 # API routes: destination from INSTALL.md's table, else src/app/api/<name>/route.ts.
 for f in "$SRC"/routes/*-route.ts; do
   name="$(basename "$f")"
@@ -33,13 +35,5 @@ for f in "$SRC"/routes/*-route.ts; do
   cp "$f" "$DST/$dest"
 done
 
-PATCH="$PWD/.devcontainer/osiris-overlay.patch"
-if [ -f "$PATCH" ]; then
-  if git -C "$DST" apply --reverse --check "$PATCH" 2>/dev/null; then
-    echo "[overlay] patch already applied"
-  else
-    git -C "$DST" apply "$PATCH"
-    echo "[overlay] patch applied"
-  fi
-fi
+git -C "$DST" apply "$PWD/.devcontainer/osiris-overlay.patch"
 echo "[overlay] done"
