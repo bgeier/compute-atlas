@@ -1,0 +1,4 @@
+{
+  "_about": "Reviewed exceptions for engine/checks.py: real changes that would otherwise block a publish (an acquisition, a restatement, a corrected campus location). Each entry in \"exceptions\" needs: \"check\" (one of \"rows\", \"campuses\", \"jumps\"); \"match\", the finding it covers, every key must equal the finding's: rows {\"source\": \"campuses.json: epoch\"}, campuses {\"id\": \"epoch:colossus-2\"}, jumps {\"scaler\": \"Alphabet\", \"series\": \"debt_bn\" (or \"capex_bn\", \"ocf_bn\"), \"quarter\": \"2026Q1\", the later quarter of the jump}; \"reason\", what explains it; \"date\", when it was reviewed (YYYY-MM-DD); \"link\", a filing, article or PR that shows it. Entries missing any of these are ignored and reported. Remove entries once the change is published, since published jumps aren't re-flagged.",
+  "exceptions": []
+}
