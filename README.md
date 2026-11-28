@@ -1,3 +1,20 @@
+# compute-atlas
+
+**Where is the world's AI compute, and is it being built?** A local map of every known data center
+(Epoch AI's large AI campuses, OpenStreetMap, PeeringDB colocation) with a dossier per site and
+Sentinel-2 imagery year by year, built on top of Pythia and Osiris. Status: proof of concept, see
+[docs/SPEC-poc.md](docs/SPEC-poc.md) and issue #1.
+
+Run it with `.devcontainer/compose up -d`, then open http://localhost:3020/atlas
+([.devcontainer/README.md](.devcontainer/README.md)).
+
+Data: Epoch AI "AI data centers" (CC-BY 4.0) · © OpenStreetMap contributors (ODbL) · PeeringDB ·
+Sentinel-2 cloudless by EOX IT Services GmbH (contains modified Copernicus Sentinel data) · Esri World Imagery.
+
+The rest of this README is Pythia's, which compute-atlas started from (MIT, © jangles-byte).
+
+---
+
 
 
 https://github.com/user-attachments/assets/8374d329-41e0-4074-80ac-79e442927319

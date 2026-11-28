@@ -89,8 +89,8 @@ services:
     volumes: *workspace
     ports:
       # Bound to the Mac's loopback so Pythia stays private to this computer.
-      - "127.0.0.1:${UI_PORT:-3010}:3000"
-      - "127.0.0.1:${ENGINE_HOST_PORT:-8088}:8088"
+      - "127.0.0.1:${UI_PORT:-3020}:3000"
+      - "127.0.0.1:${ENGINE_HOST_PORT:-8098}:8088"
     depends_on:
       deps:
         condition: service_completed_successfully

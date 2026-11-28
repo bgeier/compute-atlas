@@ -1,0 +1,27 @@
+{
+  "_about": "Headquarters of companies named as owners or users of AI campuses, at city level, for the connections overlay. A company without an entry gets no line.",
+  "companies": {
+    "Meta": {"hq": "Menlo Park, US", "lat": 37.4848, "lon": -122.1484},
+    "OpenAI": {"hq": "San Francisco, US", "lat": 37.7749, "lon": -122.4194},
+    "Google": {"hq": "Mountain View, US", "lat": 37.4220, "lon": -122.0841},
+    "Google DeepMind": {"hq": "London, UK", "lat": 51.5333, "lon": -0.1259},
+    "Microsoft": {"hq": "Redmond, US", "lat": 47.6740, "lon": -122.1215},
+    "CoreWeave": {"hq": "Livingston, US", "lat": 40.7959, "lon": -74.3149},
+    "Anthropic": {"hq": "San Francisco, US", "lat": 37.7897, "lon": -122.3972},
+    "Oracle": {"hq": "Austin, US", "lat": 30.2672, "lon": -97.7431},
+    "SpaceXAI": {"hq": "Starbase, US", "lat": 25.9971, "lon": -97.1566},
+    "Amazon": {"hq": "Seattle, US", "lat": 47.6223, "lon": -122.3365},
+    "ByteDance": {"hq": "Beijing, China", "lat": 39.9042, "lon": 116.4074},
+    "Nscale": {"hq": "London, UK", "lat": 51.5074, "lon": -0.1278},
+    "Huawei": {"hq": "Shenzhen, China", "lat": 22.6533, "lon": 114.0580},
+    "G42": {"hq": "Abu Dhabi, UAE", "lat": 24.4539, "lon": 54.3773},
+    "Core42": {"hq": "Abu Dhabi, UAE", "lat": 24.4539, "lon": 54.3773},
+    "Nebius": {"hq": "Amsterdam, Netherlands", "lat": 52.3676, "lon": 4.9041},
+    "Alibaba": {"hq": "Hangzhou, China", "lat": 30.2741, "lon": 120.1551},
+    "Tencent": {"hq": "Shenzhen, China", "lat": 22.5405, "lon": 113.9346},
+    "Mistral AI": {"hq": "Paris, France", "lat": 48.8566, "lon": 2.3522},
+    "Softbank": {"hq": "Tokyo, Japan", "lat": 35.6586, "lon": 139.7454},
+    "Cursor": {"hq": "San Francisco, US", "lat": 37.7749, "lon": -122.4194},
+    "Cipher Mining": {"hq": "New York, US", "lat": 40.7128, "lon": -74.0060}
+  }
+}
