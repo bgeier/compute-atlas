@@ -1,0 +1,4 @@
+{
+  "_about": "Planned data center projects that Epoch AI doesn't track yet, researched by hand or accepted from the weekly proposed-candidates PR (#21, #25). One entry per project: id ('planned:<slug>'), name, developer, users (optional), country, lat, lon, location_note (how precise the point is), power_mw (as announced, or null), stage (announced | land acquired | rezoning filed | rezoning approved | permits | interconnection requested | cancelled), stage_date, sources [{title, url}] (only pages actually read), as_of. Remove an entry once Epoch tracks the campus.",
+  "projects": []
+}

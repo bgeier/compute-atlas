@@ -7,15 +7,15 @@ refresh moves to GitHub Actions (#17).
 
 ## The short version
 
-- **Third-party, fetched by code (13 inputs):** Epoch AI's two CSVs and its map page, OpenStreetMap,
+- **Third-party, fetched by code (14 inputs):** Epoch AI's two CSVs and its map page, OpenStreetMap,
   PeeringDB, Nominatim, WRI Aqueduct, EPA ECHO, NASA CMR and OPeNDAP (NO₂), SEC EDGAR (two
-  endpoints) and Yahoo prices. Today they refresh inside the engine on a 6-hour check, with a 7-day
+  endpoints), Yahoo prices and EIA-860M. Today they refresh inside the engine on a 6-hour check, with a 7-day
   cache. On GitHub Actions they run on a schedule instead (table below).
 - **Third-party, loaded by the visitor's browser (3):** EOX Sentinel-2 tiles, Esri imagery and
   Carto's basemap. All three are being replaced for the public site (#11, #12).
-- **By hand (7):** the scaler list (`SCALERS`), the scorecard's metric choice, the OSM regions,
+- **By hand (9):** the scaler list (`SCALERS`), the scorecard's metric choice, the OSM regions,
   the timeline-basis word list, the company headquarters, the reported users, and the HQ-less
-  names. Each lives in code or `engine/data/` and changes through a reviewed PR.
+  names, the planned-projects file and the dedup rules. Each lives in code or `engine/data/` and changes through a reviewed PR.
 - **Derived (not inputs):** the scorecard, water filter, NO₂ excess, timeline basis marks and
   owner/user lines are computed from the inputs on every export.
 
@@ -37,6 +37,7 @@ Cadence today is what the engine does now. Proposed is what the Actions refresh 
 | SEC EDGAR companyfacts | Capex, debt, leases, interest, cash flow, shares | `scalers._fetch_sec` | none (declared User-Agent) | weekly | **weekly; daily in filing season** | 10-Qs land in four windows a year | A company changes XBRL tags: the debt-jump check flags it |
 | SEC EDGAR submissions | Ticker per company | `scalers._fetch_sec` | none | weekly | **weekly** (with the facts) | Rarely changes | — |
 | Yahoo chart endpoint | Share price, for market cap | `scalers._fetch_prices` | none | daily | **local only**; not in the public build | Its terms don't allow republishing (#12) | — |
+| EIA-860M generator inventory (xlsx) | Every US generator ≥1 MW, operating and planned, with coordinates; power near each campus | `power.refresh`, read with `engine/xlsx.py` | none | monthly (30-day cache) | **monthly** | EIA publishes monthly; the page lists some months before the file exists, so the code takes the newest link that is a real spreadsheet | Column renames (headers are matched by name) |
 
 ## Third-party inputs loaded by the visitor's browser
 
@@ -58,6 +59,8 @@ Each changes only through a pull request, so every edit has an author, a date an
 | Timeline basis words | `engine/datacenters.py` `_INFERRED` | Words that mark an Epoch entry as inferred (`**`) | Add a word when a review finds a mislabelled entry | As needed; spot-check 20 entries a quarter |
 | Company headquarters | `engine/data/companies.json` | City-level HQ per owner or user, for the links overlay | Add a company when the export reports it under `no_hq` | **Weekly check of `no_hq`**; replace with Wikidata (#21) |
 | Reported users | `engine/data/reported_users.json` | Users Epoch doesn't list, with evidence, note, sources, date | Research, cite only pages read, PR; candidates proposed automatically (#21) | **Weekly review of proposed candidates**; re-check each entry every 90 days |
+| Planned projects | `engine/data/planned.json` | Projects Epoch doesn't track yet: developer, location, MW announced, stage, sources | Research or accept candidates from the weekly PR (#25, #21); drop an entry once Epoch tracks it | **Weekly review of candidates**; re-check stage every 60 days |
+| Dedup rules | `engine/dedup.py` | Distances and company aliases that fold OSM buildings into Epoch campuses | Add an alias when a spot check finds a missed or wrong match | Spot-check 20 campuses a quarter |
 | Scaler name mapping | `engine/scalers.py` (owners, users per scaler) | e.g. Alphabet ↔ Google, SpaceX / xAI ↔ SpaceXAI | Edit with the scaler list | With the scaler list |
 
 What a person must do on a schedule, once M3 is done:
@@ -76,6 +79,8 @@ What a person must do on a schedule, once M3 is done:
 - NO₂ excess (3 km mean against a 15–30 km ring) per campus and year.
 - Scaler quarters, TTM ratios and the rank-product scorecard.
 - Owner/user lines and their strength.
+- OSM sites folded into Epoch campuses, and OSM sites mapped twice (`engine/dedup.py`).
+- Power near each US campus, by fuel, from the cached EIA plants.
 - The weekly change log (#19).
 
 ## Open questions

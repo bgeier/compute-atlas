@@ -118,6 +118,13 @@ async def datacenters_connections():
     return connections.geojson()
 
 
+@app.get("/datacenters/power")
+async def datacenters_power():
+    """US power plants of 20 MW or more (operating or planned), from EIA-860M."""
+    from . import power
+    return await asyncio.to_thread(power.geojson)
+
+
 @app.get("/datacenters/site/{site_id:path}")
 async def datacenters_site(site_id: str):
     """One site's full dossier record (ids look like epoch:colossus-2, osm:way/123, pdb:45)."""

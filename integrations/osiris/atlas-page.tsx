@@ -21,6 +21,7 @@ const SOURCES = [
   { key: 'epoch', label: 'AI campuses (Epoch AI)', color: '#f5b83d' },
   { key: 'osm', label: 'OpenStreetMap', color: '#4fb3ff' },
   { key: 'peeringdb', label: 'Colocation (PeeringDB)', color: '#9b8cff' },
+  { key: 'pipeline', label: 'Planned projects (researched)', color: '#ff7a59' },
 ] as const;
 const STATUS_COLOR: Record<string, string> = {
   operational: '#3ddc84', 'under construction': '#f5b83d', planned: '#ff7a59', unknown: '#9aa4b2',
@@ -193,10 +194,69 @@ const STRENGTHS = [
 ];
 const EVIDENCE_COLOR: Record<string, string> = { confirmed: '#3ddc84', reported: '#f5b83d', speculative: '#ff7a59' };
 
+// Power plants (engine/power.py, EIA-860M): color = the plant's main fuel. Gas is kept apart from
+// the rest because new gas next to campuses is the story to see.
+const FUELS: { key: string; label: string; color: string }[] = [
+  { key: 'gas', label: 'Gas', color: '#f97316' }, { key: 'coal', label: 'Coal', color: '#a8a29e' },
+  { key: 'nuclear', label: 'Nuclear', color: '#a855f7' }, { key: 'hydro', label: 'Hydro', color: '#3b82f6' },
+  { key: 'wind', label: 'Wind', color: '#22d3ee' }, { key: 'solar', label: 'Solar', color: '#facc15' },
+  { key: 'battery', label: 'Battery', color: '#10b981' }, { key: 'other', label: 'Other', color: '#94a3b8' },
+];
+const FUEL_COLOR = (f: string) => (FUELS.find((x) => x.key === f) || FUELS[FUELS.length - 1]).color;
+const FUEL_LABEL = (f: string) => (FUELS.find((x) => x.key === f) || { label: f.charAt(0).toUpperCase() + f.slice(1) }).label;
+
 // How each timeline entry is supported (engine/datacenters.py _basis).
 const MARK: Record<string, string> = { inferred: '**', observed: '†', cited: '' };
 
 const names = (xs?: any[]) => (xs && xs.length ? xs.map((x) => x.name + (x.confidence && x.confidence !== 'confident' ? ` (${x.confidence})` : '')).join(', ') : '—');
+
+function FuelMix({ mix: raw }: { mix: Record<string, number> }) {
+  // Fuels without their own color (oil, geothermal, biomass) fold into Other.
+  const mix: Record<string, number> = {};
+  for (const [f, mw] of Object.entries(raw)) {
+    const k = FUELS.some((x) => x.key === f) ? f : 'other';
+    mix[k] = (mix[k] || 0) + mw;
+  }
+  const total = Object.values(mix).reduce((a, b) => a + b, 0);
+  if (!total) return <span style={{ color: '#6b7280' }}>none</span>;
+  return (<span>{Object.entries(mix).filter(([, mw]) => mw >= 1).map(([f, mw], i) => (
+    <span key={f}>{i > 0 && ' · '}<span style={{ color: FUEL_COLOR(f) }}>●</span> {FUEL_LABEL(f)} {fmt(mw)} MW</span>))}</span>);
+}
+
+function PowerNearby({ p }: { p: any }) {
+  const h3 = { fontSize: 13, fontWeight: 600, margin: '14px 0 6px' } as const;
+  if (!p.configured) return (<><h3 style={h3}>Power nearby</h3><p style={{ fontSize: 12, color: '#9aa4b2' }}>EIA data not loaded yet.</p></>);
+  const row = (k: string, v: any) => (<div style={{ display: 'flex', gap: 8, fontSize: 12, padding: '2px 0' }}>
+    <span style={{ color: '#9aa4b2', minWidth: 110 }}>{k}</span><span>{v}</span></div>);
+  return (<>
+    <h3 style={h3}>Power nearby</h3>
+    {row('Within 10 km', <FuelMix mix={p.within_10km} />)}
+    {row('Within 50 km', <FuelMix mix={p.within_50km} />)}
+    {row('Planned, 50 km', p.planned_mw_50km ? `${fmt(p.planned_mw_50km)} MW` : 'none')}
+    {p.dedicated?.length > 0 && (<>
+      <div style={{ fontSize: 12, color: '#9aa4b2', marginTop: 6 }}>Possibly dedicated (within 3 km, or named for the campus's companies)</div>
+      <ul style={{ fontSize: 12, paddingLeft: 16, listStyle: 'disc' }}>
+        {p.dedicated.map((x: any) => <li key={x.id}><span style={{ color: FUEL_COLOR(x.fuel) }}>●</span> {x.name}
+          <span style={{ color: '#9aa4b2' }}> · {x.operator} · {x.km} km · {fmt(x.operating_mw)} MW operating{x.planned_mw ? `, ${fmt(x.planned_mw)} MW planned` : ''}</span></li>)}
+      </ul></>)}
+    {p.plants_10km?.length > 0 && (<details style={{ fontSize: 12, marginTop: 4 }}>
+      <summary style={{ cursor: 'pointer', color: '#9aa4b2' }}>{p.plants_10km.length} plant{p.plants_10km.length > 1 ? 's' : ''} within 10 km</summary>
+      <table style={{ width: '100%', fontSize: 11, marginTop: 4 }}>
+        <thead><tr style={{ color: '#9aa4b2', textAlign: 'left' }}><th>Plant</th><th>Fuel</th><th>km</th><th>MW</th><th>Planned</th></tr></thead>
+        <tbody>{p.plants_10km.map((x: any) => (<tr key={x.id}><td>{x.name}</td><td>{FUEL_LABEL(x.fuel)}</td><td>{x.km}</td><td>{fmt(x.operating_mw)}</td><td>{x.planned_mw ? fmt(x.planned_mw) : '—'}</td></tr>))}</tbody>
+      </table></details>)}
+    {p.planned?.length > 0 && (<details style={{ fontSize: 12, marginTop: 4 }}>
+      <summary style={{ cursor: 'pointer', color: '#9aa4b2' }}>Planned generators within 50 km</summary>
+      <table style={{ width: '100%', fontSize: 11, marginTop: 4 }}>
+        <thead><tr style={{ color: '#9aa4b2', textAlign: 'left' }}><th>Plant</th><th>Fuel</th><th>km</th><th>MW</th><th>Year</th></tr></thead>
+        <tbody>{p.planned.map((x: any, i: number) => (<tr key={i} title={x.status}><td>{x.plant}</td><td>{FUEL_LABEL(x.fuel)}</td><td>{x.km}</td><td>{fmt(x.mw)}</td><td>{x.year}</td></tr>))}</tbody>
+      </table></details>)}
+    <p style={{ fontSize: 10, color: '#6b7280', marginTop: 4 }}>
+      US Energy Information Administration, EIA-860M ({p.file?.replace(/_generator(\d{4})\.xlsx$/, ' $1').replace(/^./, (c: string) => c.toUpperCase())}): generators of 1 MW or more.
+      Distance from the campus point; nearby is not proof a plant serves the campus. On-site turbines that aren't registered with EIA don't appear.
+    </p>
+  </>);
+}
 
 function Dossier({ id, onClose }: { id: string; onClose: () => void }) {
   const [s, setS] = useState<any>(null);
@@ -238,6 +298,23 @@ function Dossier({ id, onClose }: { id: string; onClose: () => void }) {
           {row('Builders', names(s.builders))}
           {row('Energy', names(s.energy))}
         </>)}
+        {s.osm_parts?.length > 0 && (<details style={{ fontSize: 12, margin: '8px 0 0' }}>
+          <summary style={{ cursor: 'pointer', color: '#9aa4b2' }}>
+            Mapped in OpenStreetMap as {s.osm_parts.length} site{s.osm_parts.length > 1 ? 's' : ''} (counted once, as this campus)
+          </summary>
+          <ul style={{ fontSize: 11, paddingLeft: 16, listStyle: 'disc', marginTop: 4 }}>
+            {s.osm_parts.map((x: any) => (<li key={x.id}>
+              <a href={`https://www.openstreetmap.org/${x.id.replace(/^osm:/, '')}`} target="_blank" rel="noopener noreferrer" style={{ color: '#4fb3ff' }}>{x.name}</a>
+              <span style={{ color: '#6b7280' }}>{x.operator ? ` · ${x.operator}` : ''} · {x.km} km</span></li>))}
+          </ul>
+        </details>)}
+        {s.source === 'pipeline' && (<>
+          {row('Stage', `${s.stage || '—'}${s.stage_date ? ` (${s.stage_date})` : ''}`)}
+          {row('Power announced', s.power_mw ? `${fmt(s.power_mw)} MW` : '—')}
+          {row('Location', s.location_note || '—')}
+          {row('Researched', s.as_of || '—')}
+        </>)}
+        {s.part_of && row('Part of', s.part_of.replace(/^epoch:/, '') + ' (Epoch AI campus)')}
         {s.reported_users?.length > 0 && (<>
           <h3 style={{ fontSize: 13, fontWeight: 600, margin: '14px 0 2px' }}>Reported users</h3>
           <div style={{ fontSize: 10, color: '#6b7280', marginBottom: 6 }}>Not in Epoch's data: researched by compute-atlas from the sources linked.</div>
@@ -307,6 +384,7 @@ function Dossier({ id, onClose }: { id: string; onClose: () => void }) {
           </div>
         </>)}
         {s.source === 'epoch' && <Surroundings s={s} />}
+        {s.power && <PowerNearby p={s.power} />}
         {s.sources?.length > 0 && (<>
           <h3 style={{ fontSize: 13, fontWeight: 600, margin: '14px 0 6px' }}>Sources</h3>
           <ul style={{ fontSize: 12, paddingLeft: 16, listStyle: 'disc' }}>
@@ -607,7 +685,7 @@ export default function AtlasPage() {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<any>(null);
   const [features, setFeatures] = useState<Feature[]>([]);
-  const [on, setOn] = useState<Record<string, boolean>>({ epoch: true, osm: true, peeringdb: false });
+  const [on, setOn] = useState<Record<string, boolean>>({ epoch: true, osm: true, peeringdb: false, pipeline: true });
   const [sel, setSel] = useState<string | null>(null);
   const [q, setQ] = useState('');
   const [satellite, setSatellite] = useState(false);
@@ -620,6 +698,10 @@ export default function AtlasPage() {
   const [links, setLinks] = useState(false);
   const [linkData, setLinkData] = useState<any>(null);
   const [strengths, setStrengths] = useState<Record<string, boolean>>({ strong: true, medium: true, weak: true });
+  // OSM sites that are buildings of an Epoch campus, or mapped twice (engine/dedup.py): hidden by default.
+  const [showParts, setShowParts] = useState(false);
+  const [plants, setPlants] = useState(false);
+  const [plantData, setPlantData] = useState<any>(null);
 
   // data
   useEffect(() => {
@@ -651,6 +733,18 @@ export default function AtlasPage() {
         const first = m.getStyle().layers.find((l: any) => l.type === 'symbol')?.id;   // keep labels above imagery
         m.addSource('sat', { type: 'raster', tiles: [ESRI], tileSize: 256, attribution: 'Esri, Maxar, Earthstar Geographics' });
         m.addLayer({ id: 'sat', type: 'raster', source: 'sat', layout: { visibility: 'none' } }, first);
+        m.addSource('plants', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+        m.addLayer({ id: 'plants', type: 'circle', source: 'plants', layout: { visibility: 'none' },
+          paint: {
+            // Small at world zoom (thousands of plants), sized by MW as you zoom in.
+            'circle-radius': ['interpolate', ['linear'], ['zoom'],
+              3, ['interpolate', ['linear'], ['sqrt', ['+', ['get', 'operating_mw'], ['get', 'planned_mw']]], 4, 0.6, 60, 3],
+              8, ['interpolate', ['linear'], ['sqrt', ['+', ['get', 'operating_mw'], ['get', 'planned_mw']]], 4, 2, 60, 14]],
+            'circle-color': ['match', ['get', 'fuel'], ...FUELS.slice(0, -1).flatMap((f) => [f.key, f.color]), FUELS[FUELS.length - 1].color],
+            'circle-opacity': ['case', ['get', 'planned_only'], 0, 0.55],
+            'circle-stroke-color': ['match', ['get', 'fuel'], ...FUELS.slice(0, -1).flatMap((f) => [f.key, f.color]), FUELS[FUELS.length - 1].color],
+            'circle-stroke-width': ['case', ['get', 'planned_only'], 1.5, 0],
+          } });
         m.addSource('links', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
         for (const st of STRENGTHS) {
           m.addLayer({ id: `links-${st.key}`, type: 'line', source: 'links', layout: { visibility: 'none', 'line-cap': 'round' },
@@ -670,13 +764,16 @@ export default function AtlasPage() {
           paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 2, 1.5, 10, 4], 'circle-color': '#9b8cff', 'circle-opacity': 0.7 } });
         m.addLayer({ id: 'osm', type: 'circle', source: 'dc', filter: ['==', ['get', 'source'], 'osm'],
           paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 2, 1.8, 10, 5], 'circle-color': '#4fb3ff', 'circle-opacity': 0.8 } });
+        m.addLayer({ id: 'pipeline', type: 'circle', source: 'dc', filter: ['==', ['get', 'source'], 'pipeline'],
+          paint: { 'circle-radius': ['interpolate', ['linear'], ['sqrt', ['coalesce', ['get', 'power_mw'], 20]], 0, 4, 45, 18],
+                   'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': '#ff7a59', 'circle-stroke-width': 2 } });
         m.addLayer({ id: 'epoch', type: 'circle', source: 'dc', filter: ['==', ['get', 'source'], 'epoch'],
           paint: {
             'circle-radius': ['interpolate', ['linear'], ['sqrt', ['coalesce', ['get', 'power_mw'], 20]], 0, 4, 45, 18],
             'circle-color': ['match', ['get', 'status'], 'operational', '#3ddc84', 'under construction', '#f5b83d', 'planned', '#ff7a59', '#9aa4b2'],
             'circle-opacity': 0.85, 'circle-stroke-color': '#000', 'circle-stroke-width': 1,
           } });
-        for (const id of ['epoch', 'osm', 'peeringdb']) {
+        for (const id of ['epoch', 'osm', 'peeringdb', 'pipeline']) {
           m.on('click', id, (e: any) => { e.preventDefault(); setSel(e.features[0].properties.id); });
           m.on('mouseenter', id, () => (m.getCanvas().style.cursor = 'pointer'));
           m.on('mouseleave', id, () => (m.getCanvas().style.cursor = ''));
@@ -692,6 +789,15 @@ export default function AtlasPage() {
         m.on('mouseleave', 'epoch', () => popup.remove());
         const linkLabel = (p: any) => p.kind === 'hq' ? `${p.company} headquarters, ${p.hq}`
           : `${p.company} → ${p.site}: ${p.role}, ${p.evidence}${p.origin === 'reported' ? ' (compute-atlas research)' : ' (Epoch AI)'}${p.disputed === true || p.disputed === 'true' ? ', denied by the operator' : ''}`;
+        m.on('mousemove', 'plants', (e: any) => {
+          const p = e.features[0].properties;
+          const div = document.createElement('div');
+          div.style.cssText = 'color:#111;font-size:12px;background:#fff;padding:3px 6px;border-radius:4px;max-width:280px';
+          div.textContent = `${p.name} (${p.operator}): ${FUEL_LABEL(p.fuel)}, ${Math.round(p.operating_mw)} MW operating`
+            + (p.planned_mw > 0 ? `, ${Math.round(p.planned_mw)} MW planned` : '') + ' · EIA-860M';
+          popup.setLngLat(e.lngLat).setDOMContent(div).addTo(m);
+        });
+        m.on('mouseleave', 'plants', () => popup.remove());
         for (const id of ['links-hit', 'links-hq']) {
           m.on('mousemove', id, (e: any) => {
             const div = document.createElement('div');
@@ -716,16 +822,25 @@ export default function AtlasPage() {
   }, [features]);
   useEffect(() => {
     const m = map.current; if (!m) return;
-    for (const k of ['epoch', 'osm', 'peeringdb']) if (m.getLayer(k)) m.setLayoutProperty(k, 'visibility', on[k] ? 'visible' : 'none');
+    for (const k of ['epoch', 'osm', 'peeringdb', 'pipeline']) if (m.getLayer(k)) m.setLayoutProperty(k, 'visibility', on[k] ? 'visible' : 'none');
   }, [on, features]);
   useEffect(() => {
     const m = map.current; if (!m) return;
-    for (const k of ['epoch', 'osm', 'peeringdb']) {
+    for (const k of ['epoch', 'osm', 'peeringdb', 'pipeline']) {
       if (!m.getLayer(k)) continue;
-      const bySource = ['==', ['get', 'source'], k];
-      m.setFilter(k, water ? ['all', bySource, ['>=', ['coalesce', ['get', water], -9], 3]] : bySource);
+      const f: any[] = ['all', ['==', ['get', 'source'], k]];
+      if (water) f.push(['>=', ['coalesce', ['get', water], -9], 3]);
+      if (!showParts) f.push(['!', ['has', 'part_of']], ['!', ['has', 'dup_of']]);
+      m.setFilter(k, f);
     }
-  }, [water, features]);
+  }, [water, showParts, features]);
+  useEffect(() => {
+    if (plants && !plantData) fetch(E('/datacenters/power')).then((r) => r.json()).then(setPlantData).catch(() => {});
+    const m = map.current; if (!m) return;
+    const src = m.getSource('plants');
+    if (src && plantData) src.setData(plantData);
+    if (m.getLayer('plants')) m.setLayoutProperty('plants', 'visibility', plants ? 'visible' : 'none');
+  }, [plants, plantData, features]);
   useEffect(() => {
     if (links && !linkData) fetch(E('/datacenters/connections')).then((r) => r.json()).then(setLinkData).catch(() => {});
   }, [links, linkData]);
@@ -751,18 +866,19 @@ export default function AtlasPage() {
     const c: Record<string, number> = {};
     for (const f of features) {
       if (water && !((f.properties[water] ?? -9) >= 3)) continue;
+      if (!showParts && (f.properties.part_of || f.properties.dup_of)) continue;
       c[f.properties.source] = (c[f.properties.source] || 0) + 1;
     }
     return c;
-  }, [features, water]);
+  }, [features, water, showParts]);
   const matches = useMemo(() => {
     const s = q.trim().toLowerCase();
     if (s.length < 2) return [];
-    return features.filter((f) => on[f.properties.source] &&
+    return features.filter((f) => on[f.properties.source] && (showParts || !(f.properties.part_of || f.properties.dup_of)) &&
       `${f.properties.name} ${f.properties.operator || ''} ${f.properties.country || ''}`.toLowerCase().includes(s))
       .sort((a, b) => (a.properties.source === 'epoch' ? -1 : 0) - (b.properties.source === 'epoch' ? -1 : 0))
       .slice(0, 10);
-  }, [q, features, on]);
+  }, [q, features, on, showParts]);
   const fly = (f: Feature) => {
     map.current?.flyTo({ center: f.geometry.coordinates, zoom: 13 });
     setSel(f.properties.id); setQ('');
@@ -792,9 +908,22 @@ export default function AtlasPage() {
               <span style={{ color: s.color }}>●</span> {s.label}
               <span style={{ marginLeft: 'auto', color: '#9aa4b2' }}>{(counts[s.key] || 0).toLocaleString()}</span>
             </label>))}
+          <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, padding: '2px 0 0 20px', color: '#9aa4b2' }}
+            title="OpenStreetMap often maps an AI campus building by building. Those buildings, and sites mapped twice, are hidden so each campus counts once.">
+            <input type="checkbox" checked={showParts} onChange={() => setShowParts(!showParts)} />
+            Show OSM buildings inside AI campuses{status?.dedup ? ` (${(status.dedup.osm_parts_of_campuses + status.dedup.osm_duplicates).toLocaleString()} hidden)` : ''}
+          </label>
           <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, padding: '6px 0 0' }}>
             <input type="checkbox" checked={satellite} onChange={() => setSatellite(!satellite)} /> Satellite basemap
           </label>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, padding: '6px 0 0' }}>
+            <input type="checkbox" checked={plants} onChange={() => setPlants(!plants)} /> Power plants (US, 20 MW+)
+          </label>
+          {plants && (<div style={{ fontSize: 11, color: '#9aa4b2', margin: '2px 0 0 20px' }}>
+            <div>{FUELS.map((f, i) => <span key={f.key}>{i > 0 && ' · '}<span style={{ color: f.color }}>●</span> {f.label}</span>)}</div>
+            <div style={{ fontSize: 10, color: '#6b7280', marginTop: 2 }}>
+              Size = MW; hollow = planned only. EIA-860M{plantData?.file ? `, ${plantData.file.replace(/_generator(\d{4})\.xlsx$/, ' $1')}` : ''}.
+            </div></div>)}
           <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, padding: '6px 0 0' }}>
             <input type="checkbox" checked={links} onChange={() => setLinks(!links)} /> Owner &amp; user links
           </label>

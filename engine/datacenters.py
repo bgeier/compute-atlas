@@ -305,7 +305,9 @@ async def _fetch_peeringdb(c: httpx.AsyncClient) -> None:
 async def _overpass(c: httpx.AsyncClient, bbox: tuple[float, float, float, float]) -> list | None:
     b = ",".join(str(x) for x in bbox)
     q = (f'[out:json][timeout:170];(nwr["telecom"="data_center"]({b});'
-         f'nwr["building"="data_center"]({b}););out center tags;')
+         f'nwr["building"="data_center"]({b});'
+         f'nwr["construction"="data_center"]({b});'     # building=construction + construction=data_center
+         f'nwr["proposed"="data_center"]({b}););out center tags;')
     delay = 30
     for attempt in range(4):
         url = OVERPASS[attempt % len(OVERPASS)]
@@ -328,6 +330,7 @@ def _osm_site(e: dict) -> dict | None:
     if lat is None or lon is None:
         return None
     construction = t.get("construction") or t.get("building") == "construction"
+    proposed = t.get("proposed") == "data_center" and not construction
     return {
         "id": f"osm:{e['type']}/{e['id']}",
         "source": "osm",
@@ -338,7 +341,7 @@ def _osm_site(e: dict) -> dict | None:
                                          t.get("addr:city"), t.get("addr:state")) if x) or None,
         "lat": lat, "lon": lon,
         "power_mw": _num(t.get("it_power", "").replace("MW", "").strip()) if t.get("it_power") else None,
-        "status": "under construction" if construction else "operational",
+        "status": "planned" if proposed else "under construction" if construction else "operational",
         "sources": [{"title": "OpenStreetMap", "url": f"https://www.openstreetmap.org/{e['type']}/{e['id']}"}],
         "tags": t,
     }
@@ -362,6 +365,24 @@ async def _fetch_osm(c: httpx.AsyncClient) -> None:
 
 # ── index + API helpers ───────────────────────────────────────────────────────
 
+_dedup: dict = {}
+
+
+def _planned() -> list[dict]:
+    """Hand-researched planned projects (engine/data/planned.json), shown as their own source."""
+    try:
+        data = json.loads((Path(__file__).parent / "data" / "planned.json").read_text())
+    except (OSError, ValueError) as e:
+        log.warning("planned.json unreadable: %s", e)
+        return []
+    out = []
+    for p in data.get("projects", []):
+        if p.get("id") and p.get("lat") is not None and p.get("lon") is not None:
+            out.append({**p, "source": "pipeline", "operator": p.get("developer"),
+                        "status": "cancelled" if p.get("stage") == "cancelled" else "planned"})
+    return out
+
+
 def _load() -> None:
     sites: dict[str, dict] = {}
     geo = _read("geocode.json", {})
@@ -384,12 +405,17 @@ def _load() -> None:
         sites[s["id"]] = s
     for s in _read("peeringdb.json", {}).get("sites", []):
         sites[s["id"]] = s
+    for s in _planned():
+        sites[s["id"]] = s
     for f in sorted((DIR / "osm").glob("*.json")) if (DIR / "osm").exists() else []:
         try:
             for s in json.loads(f.read_text()).get("sites", []):
                 sites[s["id"]] = s
         except (OSError, ValueError):
             continue
+    from . import dedup
+    _dedup.clear()
+    _dedup.update(dedup.apply(sites))   # OSM buildings inside Epoch campuses, and OSM sites mapped twice
     _sites.clear()
     _sites.update(sites)
 
@@ -408,7 +434,9 @@ def geojson() -> dict:
                       "geometry": {"type": "Point", "coordinates": [round(s["lon"], 5), round(s["lat"], 5)]},
                       "properties": {**{k: s.get(k) for k in ("id", "source", "name", "operator", "country",
                                                               "power_mw", "status")},
-                                     "ws": ws, "wr": wr}})   # water stress / overall water risk, 0-4
+                                     "ws": ws, "wr": wr,     # water stress / overall water risk, 0-4
+                                     **({"part_of": s["part_of"]} if s.get("part_of") else {}),
+                                     **({"dup_of": s["dup_of"]} if s.get("dup_of") else {})}})
     return {"type": "FeatureCollection", "features": feats}
 
 
@@ -435,8 +463,9 @@ def dossier(site_id: str) -> dict | None:
     s = get(site_id)
     if s and s["source"] == "epoch":
         from . import surroundings
-        from . import connections
-        s = {**s, "surroundings": surroundings.for_site(site_id), "reported_users": connections.reported_for(site_id)}
+        from . import connections, power
+        s = {**s, "surroundings": surroundings.for_site(site_id), "reported_users": connections.reported_for(site_id),
+             "power": power.for_site(s)}
     return s
 
 
@@ -450,7 +479,7 @@ def status() -> dict:
         b["mapped"] += s.get("lat") is not None
     osm_regions = {f.stem: json.loads(f.read_text()).get("fetched_at")
                    for f in (DIR / "osm").glob("*.json")} if (DIR / "osm").exists() else {}
-    return {"sources": by, "osm_regions_cached": sorted(osm_regions),
+    return {"sources": by, "dedup": dict(_dedup), "osm_regions_cached": sorted(osm_regions),
             "osm_regions_missing": [n for n, _ in OSM_REGIONS if n not in osm_regions],
             "refreshing": _lock.locked()}
 
@@ -483,6 +512,11 @@ async def refresh(force: bool = False) -> None:
                 await surroundings.refresh()
             except Exception as e:  # noqa: BLE001
                 log.warning("surroundings refresh failed: %s", e)
+            from . import power
+            try:
+                await power.refresh()
+            except Exception as e:  # noqa: BLE001
+                log.warning("power refresh failed (%s: %s); keeping last cache", type(e).__name__, e)
             await _fetch_osm(c)
             _load()
 
