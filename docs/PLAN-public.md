@@ -255,4 +255,5 @@ and asks for a person only through a GitHub issue.
 
 Task issues: M1 #11 (own Sentinel-2 chips), #12 (public build without uncleared sources);
 M2 #13 (public repo), #14 (static JSON export), #15 (`site/` app), #16 (Pages deploy);
-M3 #17 (refresh workflow and `data` branch), #18 (checks), #19 (change log and RSS), #20 (alerts).
+M3 #17 (refresh workflow and `data` branch), #18 (checks), #19 (weekly change log), #20 (alerts),
+#21 (automated connections), #22 (spike: inputs and cadences, `docs/SPIKE-data-sources.md`).
