@@ -7,24 +7,27 @@ strength, which sets the line style on the map:
   strong  Epoch "confident", or confirmed by the operator, the user or an official filing
   medium  Epoch "likely", or reported by press or a tracker (unconfirmed)
   weak    Epoch "speculative" or unrated, or our own inference
+
+Headquarters and parents come from Wikidata (engine/companies.py), with engine/data/companies.json
+as overrides. Parent lines (role "parent") join a company's HQ to its parent's: strong from
+Wikidata's parent organization (P749), medium from its owned by (P127, often a shareholder rather
+than a parent) or from an override. Operator lines (role "operator", only with osm=True) join an
+OSM site to its operator's HQ: strong when the site is tagged operator:wikidata, medium when its
+operator name matches a known company.
 """
 from __future__ import annotations
 
 import json
 import math
-from functools import lru_cache
 from pathlib import Path
 
+from . import companies
 from . import datacenters as dc
+from .dedup import _tokens
 
 DATA = Path(__file__).parent / "data"
 STRENGTH = {"confident": "strong", "confirmed": "strong", "likely": "medium", "reported": "medium",
             "speculative": "weak", None: "weak"}
-
-
-@lru_cache(maxsize=1)
-def _companies() -> dict:
-    return json.loads((DATA / "companies.json").read_text())["companies"]
 
 
 def _reported() -> dict:
@@ -75,23 +78,98 @@ def _arc(a: tuple[float, float], b: tuple[float, float], n: int = 64) -> list[li
     return pts
 
 
-def geojson() -> dict:
-    """Lines from each Epoch campus to the headquarters of its owners and users, plus HQ points."""
-    comps, feats, used, missing = _companies(), [], {}, set()
+def _hq_point(name: str, c: dict) -> dict:
+    return {"type": "Feature", "geometry": {"type": "Point", "coordinates": [c["lon"], c["lat"]]},
+            "properties": {"company": name, "hq": c.get("hq"), "kind": "hq", "qid": c.get("qid"),
+                           "hq_origin": c.get("hq_origin")}}
+
+
+def _line(a: tuple[float, float], b: tuple[float, float], props: dict, n: int = 64) -> dict:
+    return {"type": "Feature", "geometry": {"type": "LineString", "coordinates": _arc(a, b, n)}, "properties": props}
+
+
+def _name_index(comps: dict) -> dict[frozenset, str]:
+    """Company token sets -> name, for matching an OSM operator name to a known company."""
+    idx: dict[frozenset, str] = {}
+    # Our own names first, so "Google" wins over Wikidata's "Alphabet Inc." (both tokenize to google).
+    for name, c in sorted(comps.items(), key=lambda kv: (not kv[1].get("ours"), kv[0])):
+        if c.get("lat") is None:
+            continue
+        for label in (name, c.get("label")):
+            t = frozenset(_tokens(label))
+            if t:
+                idx.setdefault(t, name)
+    return idx
+
+
+def _match(operator: str, idx: dict[frozenset, str]) -> str | None:
+    """Same company tokens ("Amazon Web Services" = "Amazon"), or the operator's name starts with a
+    known company and adds words ("Microsoft Azure" -> Microsoft)."""
+    t = frozenset(_tokens(operator))
+    if not t:
+        return None
+    if t in idx:
+        return idx[t]
+    for w in _tokens(operator.split(" ")[0]):
+        if frozenset({w}) in idx:
+            return idx[frozenset({w})]
+    return None
+
+
+def geojson(osm: bool = False) -> dict:
+    """Lines from each Epoch campus and pipeline project to the headquarters of its owners and
+    users, parent lines from a company's HQ to its parent's HQ, and HQ points. With osm=True, also
+    operator lines from OSM sites (thousands of them)."""
+    comps, feats, used, missing = companies.companies(), [], {}, set()
     for s in dc.all_sites():
         if s["source"] not in ("epoch", "pipeline") or s.get("lat") is None:
             continue
         for c in for_site(s):
             hq = comps.get(c["company"])
-            if not hq:
+            if not hq or hq.get("lat") is None:
                 missing.add(c["company"])
                 continue
             used.setdefault(c["company"], hq)
-            feats.append({"type": "Feature",
-                          "geometry": {"type": "LineString",
-                                       "coordinates": _arc((s["lon"], s["lat"]), (hq["lon"], hq["lat"]))},
-                          "properties": {"site_id": s["id"], "site": s["name"], "power_mw": s.get("power_mw"), **c}})
+            feats.append(_line((s["lon"], s["lat"]), (hq["lon"], hq["lat"]),
+                               {"site_id": s["id"], "site": s["name"], "power_mw": s.get("power_mw"), **c}))
+    operators = 0
+    if osm:
+        idx = _name_index(comps)
+        for s in dc.all_sites():
+            if s["source"] != "osm" or s.get("lat") is None or s.get("dup_of"):
+                continue
+            q, name, how = companies.osm_qid(s), None, None
+            if q:
+                name, how = companies.name_for_qid(q), "operator:wikidata"
+            if (not name or comps.get(name, {}).get("lat") is None) and s.get("operator"):
+                name, how = _match(s["operator"], idx), "name match"
+            hq = comps.get(name or "")
+            if not hq or hq.get("lat") is None:
+                continue
+            used.setdefault(name, hq)
+            operators += 1
+            feats.append(_line((s["lon"], s["lat"]), (hq["lon"], hq["lat"]),
+                               {"site_id": s["id"], "site": s["name"], "company": name, "role": "operator",
+                                "origin": "osm", "evidence": how, "operator": s.get("operator"),
+                                "strength": "strong" if how == "operator:wikidata" else "medium"}, n=16))
+    # Parent chains: from each company shown up through its parents, each link drawn once.
+    todo, seen = list(used), set()
+    while todo:
+        name = todo.pop()
+        c = comps.get(name) or {}
+        p = comps.get(c.get("parent") or "")
+        if name in seen or not p or p.get("lat") is None or c.get("parent") == name:
+            seen.add(name)
+            continue
+        seen.add(name)
+        used.setdefault(c["parent"], p)
+        todo.append(c["parent"])
+        feats.append(_line((c["lon"], c["lat"]), (p["lon"], p["lat"]),
+                           {"company": name, "parent": c["parent"], "role": "parent",
+                            "origin": c.get("parent_origin"), "evidence": c.get("parent_via") or c.get("parent_origin"),
+                            "strength": "strong" if c.get("parent_via") == "P749" else "medium",
+                            **({"through": c["parent_through"]} if c.get("parent_through") else {})}))
     for name, hq in used.items():
-        feats.append({"type": "Feature", "geometry": {"type": "Point", "coordinates": [hq["lon"], hq["lat"]]},
-                      "properties": {"company": name, "hq": hq["hq"], "kind": "hq"}})
-    return {"type": "FeatureCollection", "features": feats, "no_hq": sorted(missing)}
+        feats.append(_hq_point(name, hq))
+    return {"type": "FeatureCollection", "features": feats, "no_hq": sorted(missing),
+            **({"operator_lines": operators} if osm else {})}

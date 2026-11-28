@@ -185,8 +185,9 @@ function Linked({ text }: { text: string }) {
   return <>{parts}</>;
 }
 
-// Owner/user links (engine/connections.py): color by role, dash by strength of evidence.
-const ROLE_COLOR: Record<string, string> = { owner: '#22d3ee', user: '#f472b6' };
+// Owner/user links (engine/connections.py): color by role, dash by strength of evidence. Parent
+// lines (company HQ -> parent HQ, from Wikidata) are thin and grey.
+const ROLE_COLOR: Record<string, string> = { owner: '#22d3ee', user: '#f472b6', parent: '#9aa4b2' };
 const STRENGTHS = [
   { key: 'strong', label: 'Strong', dash: null, help: 'Epoch "confident", or confirmed by the operator, user or a filing' },
   { key: 'medium', label: 'Medium', dash: [3, 2], help: 'Epoch "likely", or reported by press or a tracker, unconfirmed' },
@@ -760,8 +761,8 @@ export default function AtlasPage() {
         for (const st of STRENGTHS) {
           m.addLayer({ id: `links-${st.key}`, type: 'line', source: 'links', layout: { visibility: 'none', 'line-cap': 'round' },
             filter: ['all', ['==', ['geometry-type'], 'LineString'], ['==', ['get', 'strength'], st.key]],
-            paint: { 'line-color': ['match', ['get', 'role'], 'owner', ROLE_COLOR.owner, ROLE_COLOR.user],
-                     'line-width': st.key === 'strong' ? 1.6 : 1.4, 'line-opacity': 0.8,
+            paint: { 'line-color': ['match', ['get', 'role'], 'owner', ROLE_COLOR.owner, 'parent', ROLE_COLOR.parent, ROLE_COLOR.user],
+                     'line-width': ['case', ['==', ['get', 'role'], 'parent'], 0.8, st.key === 'strong' ? 1.6 : 1.4], 'line-opacity': 0.8,
                      ...(st.dash ? { 'line-dasharray': st.dash } : {}) } });
         }
         // Invisible wide copy of the lines: a hover target bigger than the 1.5px mark.
@@ -799,6 +800,7 @@ export default function AtlasPage() {
         });
         m.on('mouseleave', 'epoch', () => popup.remove());
         const linkLabel = (p: any) => p.kind === 'hq' ? `${p.company} headquarters, ${p.hq}`
+          : p.role === 'parent' ? `${p.company} → parent ${p.parent} (${p.origin === 'override' ? 'compute-atlas' : 'Wikidata'})`
           : `${p.company} → ${p.site}: ${p.role}, ${p.evidence}${p.origin === 'reported' ? ' (compute-atlas research)' : ' (Epoch AI)'}${p.disputed === true || p.disputed === 'true' ? ', denied by the operator' : ''}`;
         m.on('mousemove', 'plants', (e: any) => {
           const p = e.features[0].properties;
