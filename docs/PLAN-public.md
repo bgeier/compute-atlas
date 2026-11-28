@@ -168,22 +168,30 @@ Also needed:
 
 ## Legal
 
-Not legal advice; the items marked **blocker** should be settled before launch.
+Not legal advice; the items marked **blocker** should be settled before launch. The public build
+(`PUBLIC=1` and the static `site/`) already leaves out PeeringDB, Yahoo prices, EOX and Esri, so
+those blockers hold only for the local app. Open gaps are tracked in the "Clear the public build
+legally" issue.
 
 | Topic | Issue | Plan |
 |---|---|---|
-| Code | Pythia and Osiris are MIT | Keep both copyright notices; ours MIT |
+| Code | Pythia and Osiris are MIT; `LICENSE` names only jangles-byte, and `integrations/osiris/` and the overlay patch derive from Osiris | Add our copyright line to `LICENSE`; ship Osiris's MIT notice (e.g. `LICENSES/osiris.txt`) |
+| **Commit history** (blocker) | Making the repo public publishes the author email of every commit, including a personal address on about 35 commits | Accept it, or publish a fresh repo with a squashed history; set GitHub's private commit email for future commits |
 | **PeeringDB** (blocker) | AUP forbids passing data on in bulk without approval, and commercial use | Drop the layer at launch, or get written permission |
 | **Yahoo Finance prices** (blocker) | Unofficial endpoint; its terms don't allow republishing | Drop market cap from the public site, or license a price feed |
 | **EOX Sentinel-2 cloudless** (blocker) | Free tiles are CC BY-NC-SA, non-commercial; commercial use needs a license | Use our own Copernicus chips, or get EOX's written OK for a donation-funded, ad-free site |
 | **Esri World Imagery** (blocker) | Keyless use in non-Esri apps is restricted; needs an ArcGIS account and limits | Drop, or use an ArcGIS Location Platform key within its free tier |
 | Carto basemap | Needs a key; free tiers cap tile requests | Switch to OpenFreeMap / Protomaps |
-| Epoch AI | Data is CC-BY 4.0; the map page is scraped | Credit on every page; ask Epoch for coordinates or permission |
-| OpenStreetMap | ODbL: attribution; derived databases we distribute stay ODbL | Credit; license OSM-derived downloads under ODbL |
+| Epoch AI | The CSVs are CC-BY 4.0; the campus points come from the props of the map page, which the license doesn't clearly cover | Credit on every page; ask Epoch to confirm the points may be republished, or to publish them |
+| OpenStreetMap | ODbL: attribution; derived databases we distribute stay ODbL | Credit; put an ODbL notice on the `data` branch covering `osm.json` and the OSM parts of `sites/`, separate from the code's MIT |
 | SEC EDGAR | Public; fair-access rules ask for a declared User-Agent with contact | Use a project contact address (not a personal one); stay under 10 requests/s |
 | NASA / Copernicus | Free; GES DISC asks for the dataset citation with "Copernicus Sentinel data processed by ESA" | Keep the citation (doi:10.5067/ACADNS5UBWPQ) |
+| Sentinel-2 L2A chips (Planetary Computer) | Copernicus data is free and open, with attribution | Credit "Contains modified Copernicus Sentinel data [year]" wherever chips show |
+| EIA-860M, EIA-861, FCC, Wikidata | US government works (public domain) and CC0 | No license duty; credit them in the footer anyway |
 | WRI Aqueduct, EPA ECHO, Nominatim | CC-BY; public; Nominatim forbids heavy use | Precompute everything; never geocode per visitor |
 | Statements about companies | Rankings of named companies can read as accusations | Neutral wording ("funding strain", not "toxic"), sources and methodology on every claim, a corrections process, "not investment advice" |
+| **Reported users and planned projects** (blocker) | `reported_users.json` and `planned.json` tie named companies to sites; ByteDance at Malaysian campuses can read as an export-control accusation | Keep "reported" wording, a cited source per claim and the disputed flag; add a corrections contact and a methodology note to the site before launch |
+| ArusGrid and other trackers | Unclear whether their tenant data may be reused or only linked | Link and cite only; copy nothing until reuse is cleared |
 | Privacy | Email list (CAN-SPAM, GDPR for EU readers) | Double opt-in, unsubscribe, postal address, privacy policy, cookieless analytics |
 | Critical infrastructure | Mapping data centers | Only data already public (OSM, filings, Epoch); no site security details |
 | Donations | Personal income; not tax-deductible | Say so; consider a fiscal sponsor later |
