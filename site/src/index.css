@@ -1,0 +1,11 @@
+/* A small reset in place of the Tailwind preflight the Osiris page relied on. */
+*, ::before, ::after { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body { background: #0b0d12; color: #e6e9ef; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; line-height: 1.4; }
+h1, h2, h3, p, ul, figure { margin: 0; }
+button { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }
+input, select { color: inherit; font: inherit; }
+table { border-collapse: collapse; text-indent: 0; }
+a { color: #4fb3ff; }
+code { font-size: 0.95em; }
+.maplibregl-ctrl-attrib { font-size: 10px; }
