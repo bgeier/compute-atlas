@@ -7,7 +7,7 @@
 
 Set ATLAS_CACHE_DIR to keep the caches somewhere other than runs/datacenters (the GitHub Actions
 refresh points it at the data branch), and ATLAS_CONTACT to a project contact for SEC's
-User-Agent. Nothing here imports Pythia's oracle, feeds or models.
+User-Agent. The web server doesn't need to be running.
 
 Files written (paths match the engine endpoints the page used):
 

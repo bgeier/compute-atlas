@@ -23,11 +23,10 @@ How we'll know it's working, 6 months after launch:
 
 ## What changes from the PoC
 
-The PoC is a local tool on top of a forecasting app. A public site needs a smaller surface:
+The PoC is a local tool with an unauthenticated engine. A public site needs a smaller surface:
 
 - **Static, read-only site.** Precompute everything into JSON and pre-render pages; no public engine.
-  The FastAPI engine has no auth and runs Pythia's forecasting and LLM calls, so it stays private
-  (or runs only as the refresh job). Pythia's oracle, chat and feeds are not part of the public site.
+  The FastAPI engine has no auth, so it stays private (or runs only as the refresh job).
 - **Pages search engines can read.** `/atlas` is a client-rendered map. Add server-rendered pages:
   one per campus (`/site/stargate-abilene`), per company (`/company/meta`), the scorecard, the monthly
   reports and a methodology page.
@@ -227,7 +226,7 @@ legally" issue.
 
 | Topic | Issue | Plan |
 |---|---|---|
-| Code | Pythia and Osiris are MIT; `LICENSE` names only jangles-byte, and `integrations/osiris/` and the overlay patch derive from Osiris | Add our copyright line to `LICENSE`; ship Osiris's MIT notice (e.g. `LICENSES/osiris.txt`) |
+| Code | The project started as a fork of an MIT-licensed project, whose original copyright notice stays in `LICENSE`; `integrations/osiris/` and the overlay patch derive from Osiris (MIT) | Add our copyright line to `LICENSE`; ship Osiris's MIT notice (e.g. `LICENSES/osiris.txt`) |
 | **Commit history** (blocker) | Making the repo public publishes the author email of every commit, including a personal address on about 35 commits | Accept it, or publish a fresh repo with a squashed history; set GitHub's private commit email for future commits |
 | **PeeringDB** (blocker) | AUP forbids passing data on in bulk without approval, and commercial use | Drop the layer at launch, or get written permission |
 | **Yahoo Finance prices** (blocker) | Unofficial endpoint; its terms don't allow republishing | Drop market cap from the public site, or license a price feed |
