@@ -171,6 +171,22 @@ function Surroundings({ s }: { s: any }) {
 }
 
 const fmt = (v: any, digits = 0) => (v == null ? '—' : Number(v).toLocaleString(undefined, { maximumFractionDigits: digits }));
+// Epoch writes markdown links in its notes: render them as links (http(s) only), the rest as text.
+function Linked({ text }: { text: string }) {
+  const parts: any[] = [];
+  let last = 0;
+  for (const m of text.matchAll(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g)) {
+    parts.push(text.slice(last, m.index));
+    parts.push(<a key={m.index} href={m[2]} target="_blank" rel="noopener noreferrer nofollow" style={{ color: '#4fb3ff' }}>{m[1]}</a>);
+    last = (m.index || 0) + m[0].length;
+  }
+  parts.push(text.slice(last));
+  return <>{parts}</>;
+}
+
+// How each timeline entry is supported (engine/datacenters.py _basis).
+const MARK: Record<string, string> = { inferred: '**', observed: '†', cited: '' };
+
 const names = (xs?: any[]) => (xs && xs.length ? xs.map((x) => x.name + (x.confidence && x.confidence !== 'confident' ? ` (${x.confidence})` : '')).join(', ') : '—');
 
 function Dossier({ id, onClose }: { id: string; onClose: () => void }) {
@@ -196,7 +212,7 @@ function Dossier({ id, onClose }: { id: string; onClose: () => void }) {
           {SOURCES.find((x) => x.key === s.source)?.label} ·{' '}
           <span style={{ color: STATUS_COLOR[s.status] || '#9aa4b2' }}>{s.status}</span>
         </div>
-        {row('Operator', s.operator || '—')}
+        {row(s.source === 'epoch' ? 'Owner' : 'Operator', s.source === 'epoch' && s.owners?.length ? names(s.owners) : s.operator || '—')}
         {s.users && row('Users', names(s.users))}
         {row('Country', s.country || '—')}
         {row('Address', s.address || '—')}
@@ -204,9 +220,9 @@ function Dossier({ id, onClose }: { id: string; onClose: () => void }) {
           : s.geocode_quality === 'exact' ? 'geocoded from address'
           : s.geocode_quality === 'approximate' ? 'approximate (city level)' : 'not found')}
         {s.source === 'epoch' && (<>
-          {row('Power', `${fmt(s.power_mw)} MW`)}
-          {row('H100 equivalents', fmt(s.h100e))}
-          {row('Capital cost', s.capex_usd_bn == null ? '—' : `$${fmt(s.capex_usd_bn, 1)}B (2025 USD)`)}
+          {row('Power', `${fmt(s.power_mw)} MW (Epoch estimate)`)}
+          {row('H100 equivalents', `${fmt(s.h100e)} (Epoch estimate)`)}
+          {row('Capital cost', s.capex_usd_bn == null ? '—' : `$${fmt(s.capex_usd_bn, 1)}B, 2025 USD (Epoch estimate)`)}
           {row('Chips', (s.chips || []).join(', ') || '—')}
           {row('Project', s.project || '—')}
           {row('Investors', names(s.investors))}
@@ -231,21 +247,37 @@ function Dossier({ id, onClose }: { id: string; onClose: () => void }) {
           </p>
         </>)}
         {s.timeline?.length > 0 && (<>
-          <h3 style={{ fontSize: 13, fontWeight: 600, margin: '14px 0 6px' }}>Timeline (Epoch AI estimates)</h3>
+          <h3 style={{ fontSize: 13, fontWeight: 600, margin: '14px 0 6px' }}>Timeline (Epoch AI)</h3>
+          <div style={{ fontSize: 11, color: '#9aa4b2', marginBottom: 6 }}>
+            {s.timeline.length} entries: {['cited', 'inferred', 'observed'].map((b) => `${s.timeline.filter((t: any) => t.basis === b).length} ${b}`).join(', ')}
+            {s.timeline.some((t: any) => t.projected) ? `; ${s.timeline.filter((t: any) => t.projected).length} projected` : ''}.
+          </div>
           <PowerChart timeline={s.timeline} />
           <table style={{ width: '100%', fontSize: 11, marginTop: 6 }}>
             <thead><tr style={{ color: '#9aa4b2', textAlign: 'left' }}><th>Date</th><th>Status</th><th>MW</th><th>H100e</th><th>$B</th><th>Water</th></tr></thead>
             <tbody>{s.timeline.map((t: any, i: number) => {
               // Epoch's status is sometimes a sentence (often the same as the note): show it under the row.
               const long = (t.status || '').length > 30;
-              const extra = [long ? t.status : null, t.notes && t.notes !== t.status ? t.notes : null]
-                .filter(Boolean).map((x: string) => x.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1'));   // markdown links -> their text
+              const extra = [long ? t.status : null, t.notes && t.notes !== t.status ? t.notes : null].filter(Boolean) as string[];
+              const mark = MARK[t.basis] || '';
               return (<Fragment key={i}>
-                <tr style={{ verticalAlign: 'top' }}><td style={{ whiteSpace: 'nowrap' }}>{t.date}</td><td>{long ? '—' : t.status}</td><td>{fmt(t.power_mw)}</td><td>{fmt(t.h100e)}</td><td>{fmt(t.capex_usd_bn, 1)}</td><td>{fmt(t.water_mgd, 2)}</td></tr>
-                {extra.map((x, k) => <tr key={k}><td colSpan={6} style={{ color: '#9aa4b2', paddingBottom: 4 }}>{x}</td></tr>)}
+                <tr style={{ verticalAlign: 'top', fontStyle: t.projected ? 'italic' : undefined }}>
+                  <td style={{ whiteSpace: 'nowrap' }} title={t.projected ? 'Projected: dated after today' : undefined}>
+                    {t.date}{mark && <span style={{ color: '#f5b83d' }} title={t.basis === 'inferred' ? "Inferred: Epoch's judgment" : 'No source linked for this entry'}> {mark}</span>}
+                  </td>
+                  <td>{long ? '—' : <Linked text={t.status || ''} />}</td><td>{fmt(t.power_mw)}</td><td>{fmt(t.h100e)}</td><td>{fmt(t.capex_usd_bn, 1)}</td><td>{fmt(t.water_mgd, 2)}</td></tr>
+                {extra.map((x, k) => <tr key={k}><td colSpan={6} style={{ color: '#9aa4b2', paddingBottom: 4 }}><Linked text={x} /></td></tr>)}
               </Fragment>); })}
             </tbody>
           </table>
+          <div style={{ fontSize: 10, color: '#6b7280', marginTop: 6, lineHeight: 1.5 }}>
+            <div><span style={{ color: '#f5b83d' }}>**</span> Inferred: Epoch's judgment from several signals (imagery, filings, posts), not a reported fact. Any links are what it rests on.</div>
+            <div><span style={{ color: '#f5b83d' }}>†</span> No source linked for this entry: Epoch's own observation, usually from satellite imagery on that date.</div>
+            <div>Unmarked entries state what the linked source says. <i>Italic</i> entries are projected (dated after today).</div>
+            <div>MW, H100e and $B are Epoch's estimates for each date{s.calc_sheet && /^https?:\/\//.test(s.calc_sheet)
+              ? <>, worked out in its <a href={s.calc_sheet} target="_blank" rel="noopener noreferrer nofollow" style={{ color: '#4fb3ff' }}>calculations sheet</a></> : ''}.</div>
+            <div>Source: <a href="https://epoch.ai/data/ai-data-centers" target="_blank" rel="noopener noreferrer" style={{ color: '#4fb3ff' }}>Epoch AI, Frontier Data Centers</a> (CC BY 4.0){s.retrieved ? `, retrieved ${s.retrieved}` : ''}.</div>
+          </div>
         </>)}
         {s.source === 'epoch' && <Surroundings s={s} />}
         {s.sources?.length > 0 && (<>

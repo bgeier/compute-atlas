@@ -105,6 +105,25 @@ def _num(s) -> float | None:
 
 _TAG = re.compile(r"\s*#(\w+)\s*$")
 _LINK = re.compile(r"\[([^\]]+)\]\((https?://[^)\s]+)\)")
+# Words Epoch uses when a timeline entry is its own judgment rather than something reported or seen.
+_INFERRED = re.compile(r"\b(based on|assum\w*|estimat\w*|suggest\w*|expect\w*|likely|probabl\w*|believe\w*|"
+                       r"suspect\w*|presum\w*|infer\w*|we think|appears? to|implies)\b", re.I)
+
+
+def _basis(t: dict, today: str) -> dict:
+    """How a timeline entry is supported: links it cites, and whether it's Epoch's inference.
+
+    basis: "inferred" (Epoch reasoning from several signals, links or not), "cited" (states what
+    the linked sources say), or "observed" (no link: Epoch's own observation, usually imagery).
+    """
+    text = " ".join(x for x in (t.get("status"), t.get("notes")) if x)
+    links, seen = [], set()
+    for title, url in _LINK.findall(text):
+        if url not in seen:
+            seen.add(url)
+            links.append({"title": title, "url": url})
+    basis = "inferred" if _INFERRED.search(text) else "cited" if links else "observed"
+    return {"basis": basis, "links": links, "projected": bool(t.get("date")) and t["date"] > today}
 
 
 def _tagged(s: str) -> list[dict]:
@@ -347,7 +366,10 @@ def _load() -> None:
     sites: dict[str, dict] = {}
     geo = _read("geocode.json", {})
     pts = _read("epoch_map.json", {}).get("sites", {})
-    for s in _read("epoch.json", {}).get("sites", []):
+    epoch = _read("epoch.json", {})
+    today = time.strftime("%Y-%m-%d")
+    retrieved = time.strftime("%Y-%m-%d", time.gmtime(epoch["fetched_at"])) if epoch.get("fetched_at") else None
+    for s in epoch.get("sites", []):
         p = pts.get(s["name"])
         if p:
             notes = p.get("notes") or {}
@@ -357,6 +379,8 @@ def _load() -> None:
             g = geo.get(s.get("address") or "", {})
         s = {**s, "lat": g.get("lat"), "lon": g.get("lon"),
              "geocode_quality": g.get("quality", "pending" if s.get("address") else "failed")}
+        if s.get("timeline"):
+            s = {**s, "timeline": [{**t, **_basis(t, today)} for t in s["timeline"]], "retrieved": retrieved}
         sites[s["id"]] = s
     for s in _read("peeringdb.json", {}).get("sites", []):
         sites[s["id"]] = s
