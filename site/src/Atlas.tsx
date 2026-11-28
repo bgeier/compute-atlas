@@ -954,10 +954,19 @@ export default function Atlas() {
           </div>)}
         <div style={{ fontSize: 10, color: '#6b7280', marginTop: 8 }}>
           Data: Epoch AI “AI data centers” (CC-BY 4.0) · © OpenStreetMap contributors (ODbL){sources.some((x) => x.key === 'peeringdb') ? ' · PeeringDB' : ''} · WRI
-          Aqueduct 4.0 (CC-BY 4.0) · EPA ECHO · EIA-860M · SEC EDGAR · NASA HAQAST / Copernicus Sentinel-5P NO₂: Goldberg (GWU), 2024, NASA
+          Aqueduct 4.0 (CC-BY 4.0) · EPA ECHO · EIA-860M, EIA-861 · SEC EDGAR · Wikidata (CC0) · FCC · NASA HAQAST / Copernicus Sentinel-5P NO₂: Goldberg (GWU), 2024, NASA
           GES DISC, doi:<a href="https://doi.org/10.5067/ACADNS5UBWPQ" target="_blank" rel="noopener noreferrer" style={{ color: '#6b7280' }}>10.5067/ACADNS5UBWPQ</a> ·
           Basemap: <a href="https://openfreemap.org" target="_blank" rel="noopener noreferrer" style={{ color: '#6b7280' }}>OpenFreeMap</a>, OpenMapTiles.
           {exported && !isNaN(+exported) && <> Data exported {exported.toISOString().slice(0, 10)}.</>}
+          {' '}<a href={`${DATA}NOTICE.md`} target="_blank" rel="noopener noreferrer" style={{ color: '#6b7280' }}>Data licenses</a>.
+        </div>
+        <div style={{ fontSize: 10, color: '#6b7280', marginTop: 6 }}>
+          Every claim links its source; claims we couldn't confirm say “reported”, and † / ** mark timeline entries that are
+          observed or inferred rather than cited. Wrong or out of date?{' '}
+          <a href="https://github.com/bgeier/compute-atlas/issues/new" target="_blank" rel="noopener noreferrer" style={{ color: '#9aa4b2' }}>Send a correction</a>
+          {' '}with a better source. How it works:{' '}
+          <a href="https://github.com/bgeier/compute-atlas#readme" target="_blank" rel="noopener noreferrer" style={{ color: '#9aa4b2' }}>README</a>.
+          Not investment advice.
         </div>
         </div>
       </div>
