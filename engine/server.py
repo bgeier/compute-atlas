@@ -112,10 +112,11 @@ async def datacenters_scalers():
 
 
 @app.get("/datacenters/connections")
-async def datacenters_connections():
-    """Lines from each AI campus to its owners' and users' headquarters, with evidence strength."""
+async def datacenters_connections(osm: bool = False):
+    """Lines from each AI campus to its owners' and users' headquarters, with evidence strength, and
+    parent lines between headquarters (Wikidata). osm=true adds operator lines from OSM sites."""
     from . import connections
-    return connections.geojson()
+    return await asyncio.to_thread(connections.geojson, osm)
 
 
 @app.get("/datacenters/power")

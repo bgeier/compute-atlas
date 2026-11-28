@@ -96,7 +96,8 @@ def _source_dates() -> dict:
     """When each cached source was last fetched, for the site's freshness line and the checks."""
     out = {}
     for name in ("epoch.json", "epoch_map.json", "peeringdb.json", "power/plants.json", "utility/territory.json",
-                 "surroundings/air.json", "surroundings/no2.json", "surroundings/water.json"):
+                 "surroundings/air.json", "surroundings/no2.json", "surroundings/water.json",
+                 "wikidata/companies.json"):
         p = dc._path(name)
         if p.exists() and not (dc.PUBLIC and name == "peeringdb.json"):
             out[name] = time.strftime("%Y-%m-%d", time.gmtime(p.stat().st_mtime))
