@@ -184,6 +184,15 @@ function Linked({ text }: { text: string }) {
   return <>{parts}</>;
 }
 
+// Owner/user links (engine/connections.py): color by role, dash by strength of evidence.
+const ROLE_COLOR: Record<string, string> = { owner: '#22d3ee', user: '#f472b6' };
+const STRENGTHS = [
+  { key: 'strong', label: 'Strong', dash: null, help: 'Epoch "confident", or confirmed by the operator, user or a filing' },
+  { key: 'medium', label: 'Medium', dash: [3, 2], help: 'Epoch "likely", or reported by press or a tracker, unconfirmed' },
+  { key: 'weak', label: 'Weak', dash: [0.6, 2.2], help: 'Epoch "speculative" or unrated' },
+];
+const EVIDENCE_COLOR: Record<string, string> = { confirmed: '#3ddc84', reported: '#f5b83d', speculative: '#ff7a59' };
+
 // How each timeline entry is supported (engine/datacenters.py _basis).
 const MARK: Record<string, string> = { inferred: '**', observed: '†', cited: '' };
 
@@ -228,6 +237,24 @@ function Dossier({ id, onClose }: { id: string; onClose: () => void }) {
           {row('Investors', names(s.investors))}
           {row('Builders', names(s.builders))}
           {row('Energy', names(s.energy))}
+        </>)}
+        {s.reported_users?.length > 0 && (<>
+          <h3 style={{ fontSize: 13, fontWeight: 600, margin: '14px 0 2px' }}>Reported users</h3>
+          <div style={{ fontSize: 10, color: '#6b7280', marginBottom: 6 }}>Not in Epoch's data: researched by compute-atlas from the sources linked.</div>
+          {s.reported_users.map((r: any, i: number) => (
+            <div key={i} style={{ fontSize: 12, padding: '6px 0', borderTop: '1px solid #1c212c' }}>
+              <div style={{ display: 'flex', gap: 6, alignItems: 'baseline', flexWrap: 'wrap' }}>
+                <span style={{ fontWeight: 600 }}>{r.company}</span>
+                <span style={{ fontSize: 10, color: EVIDENCE_COLOR[r.evidence] || '#9aa4b2', border: '1px solid currentColor', borderRadius: 3, padding: '0 4px' }}>{r.evidence}</span>
+                {r.disputed && <span style={{ fontSize: 10, color: '#ff7a59', border: '1px solid currentColor', borderRadius: 3, padding: '0 4px' }}>denied by the operator</span>}
+                <span style={{ fontSize: 10, color: '#6b7280', marginLeft: 'auto' }}>{r.role}{r.as_of ? `, as of ${r.as_of}` : ''}</span>
+              </div>
+              <div style={{ color: '#c3c9d4', fontSize: 11, margin: '2px 0' }}>{r.note}</div>
+              <ul style={{ fontSize: 11, paddingLeft: 16, listStyle: 'disc' }}>
+                {(r.sources || []).map((x: any, k: number) => /^https?:\/\//.test(x.url) &&
+                  <li key={k}><a href={x.url} target="_blank" rel="noopener noreferrer nofollow" style={{ color: '#4fb3ff' }}>{x.title}</a></li>)}
+              </ul>
+            </div>))}
         </>)}
         {s.lat != null && (<>
           <h3 style={{ fontSize: 13, fontWeight: 600, margin: '14px 0 6px' }}>From orbit, year by year</h3>
@@ -589,6 +616,10 @@ export default function AtlasPage() {
   // Water filter: off, or only sites whose basin is high/extremely high (cat >= 3) on Aqueduct's
   // baseline water stress ('ws') or overall water risk ('wr').
   const [water, setWater] = useState<'' | 'ws' | 'wr'>('');
+  // Optional overlay: lines from each AI campus to its owners' and users' headquarters.
+  const [links, setLinks] = useState(false);
+  const [linkData, setLinkData] = useState<any>(null);
+  const [strengths, setStrengths] = useState<Record<string, boolean>>({ strong: true, medium: true, weak: true });
 
   // data
   useEffect(() => {
@@ -620,6 +651,20 @@ export default function AtlasPage() {
         const first = m.getStyle().layers.find((l: any) => l.type === 'symbol')?.id;   // keep labels above imagery
         m.addSource('sat', { type: 'raster', tiles: [ESRI], tileSize: 256, attribution: 'Esri, Maxar, Earthstar Geographics' });
         m.addLayer({ id: 'sat', type: 'raster', source: 'sat', layout: { visibility: 'none' } }, first);
+        m.addSource('links', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+        for (const st of STRENGTHS) {
+          m.addLayer({ id: `links-${st.key}`, type: 'line', source: 'links', layout: { visibility: 'none', 'line-cap': 'round' },
+            filter: ['all', ['==', ['geometry-type'], 'LineString'], ['==', ['get', 'strength'], st.key]],
+            paint: { 'line-color': ['match', ['get', 'role'], 'owner', ROLE_COLOR.owner, ROLE_COLOR.user],
+                     'line-width': st.key === 'strong' ? 1.6 : 1.4, 'line-opacity': 0.8,
+                     ...(st.dash ? { 'line-dasharray': st.dash } : {}) } });
+        }
+        // Invisible wide copy of the lines: a hover target bigger than the 1.5px mark.
+        m.addLayer({ id: 'links-hit', type: 'line', source: 'links', layout: { visibility: 'none' },
+          filter: ['==', ['geometry-type'], 'LineString'], paint: { 'line-width': 12, 'line-opacity': 0 } });
+        m.addLayer({ id: 'links-hq', type: 'circle', source: 'links', layout: { visibility: 'none' },
+          filter: ['==', ['get', 'kind'], 'hq'],
+          paint: { 'circle-radius': 4, 'circle-color': '#e6e9ef', 'circle-stroke-color': '#000', 'circle-stroke-width': 1 } });
         m.addSource('dc', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
         m.addLayer({ id: 'peeringdb', type: 'circle', source: 'dc', filter: ['==', ['get', 'source'], 'peeringdb'],
           paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 2, 1.5, 10, 4], 'circle-color': '#9b8cff', 'circle-opacity': 0.7 } });
@@ -640,11 +685,24 @@ export default function AtlasPage() {
         m.on('mousemove', 'epoch', (e: any) => {
           const p = e.features[0].properties;
           const div = document.createElement('div');
-          div.style.color = '#111'; div.style.fontSize = '12px';
+          div.style.cssText = 'color:#111;font-size:12px;background:#fff;padding:3px 6px;border-radius:4px;max-width:280px';
           div.textContent = `${p.name} — ${p.operator || ''} ${p.power_mw ? `(${Math.round(p.power_mw)} MW)` : ''}`;
           popup.setLngLat(e.lngLat).setDOMContent(div).addTo(m);
         });
         m.on('mouseleave', 'epoch', () => popup.remove());
+        const linkLabel = (p: any) => p.kind === 'hq' ? `${p.company} headquarters, ${p.hq}`
+          : `${p.company} → ${p.site}: ${p.role}, ${p.evidence}${p.origin === 'reported' ? ' (compute-atlas research)' : ' (Epoch AI)'}${p.disputed === true || p.disputed === 'true' ? ', denied by the operator' : ''}`;
+        for (const id of ['links-hit', 'links-hq']) {
+          m.on('mousemove', id, (e: any) => {
+            const div = document.createElement('div');
+            div.style.cssText = 'color:#111;font-size:12px;background:#fff;padding:3px 6px;border-radius:4px;max-width:280px';
+            div.textContent = linkLabel(e.features[0].properties);
+            popup.setLngLat(e.lngLat).setDOMContent(div).addTo(m);
+            m.getCanvas().style.cursor = 'pointer';
+          });
+          m.on('mouseleave', id, () => { popup.remove(); m.getCanvas().style.cursor = ''; });
+          m.on('click', id, (e: any) => { const p = e.features[0].properties; if (p.site_id) { e.preventDefault(); setSel(p.site_id); } });
+        }
         map.current = m;
         setFeatures((f) => [...f]);   // trigger the data effect now that the source exists
       });
@@ -668,6 +726,22 @@ export default function AtlasPage() {
       m.setFilter(k, water ? ['all', bySource, ['>=', ['coalesce', ['get', water], -9], 3]] : bySource);
     }
   }, [water, features]);
+  useEffect(() => {
+    if (links && !linkData) fetch(E('/datacenters/connections')).then((r) => r.json()).then(setLinkData).catch(() => {});
+  }, [links, linkData]);
+  useEffect(() => {
+    const m = map.current; if (!m) return;
+    const src = m.getSource('links');
+    if (src && linkData) src.setData(linkData);
+    for (const st of STRENGTHS) if (m.getLayer(`links-${st.key}`))
+      m.setLayoutProperty(`links-${st.key}`, 'visibility', links && strengths[st.key] ? 'visible' : 'none');
+    if (m.getLayer('links-hq')) m.setLayoutProperty('links-hq', 'visibility', links ? 'visible' : 'none');
+    if (m.getLayer('links-hit')) {
+      m.setLayoutProperty('links-hit', 'visibility', links ? 'visible' : 'none');
+      m.setFilter('links-hit', ['all', ['==', ['geometry-type'], 'LineString'],
+        ['in', ['get', 'strength'], ['literal', STRENGTHS.filter((s) => strengths[s.key]).map((s) => s.key)]]]);
+    }
+  }, [links, linkData, strengths, features]);
   useEffect(() => {
     const m = map.current; if (!m?.getLayer('sat')) return;
     m.setLayoutProperty('sat', 'visibility', satellite ? 'visible' : 'none');
@@ -721,6 +795,27 @@ export default function AtlasPage() {
           <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, padding: '6px 0 0' }}>
             <input type="checkbox" checked={satellite} onChange={() => setSatellite(!satellite)} /> Satellite basemap
           </label>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, padding: '6px 0 0' }}>
+            <input type="checkbox" checked={links} onChange={() => setLinks(!links)} /> Owner &amp; user links
+          </label>
+          {links && (<div style={{ fontSize: 11, color: '#9aa4b2', margin: '2px 0 0 20px' }}>
+            <div>
+              <span style={{ color: ROLE_COLOR.owner }}>━</span> owner · <span style={{ color: ROLE_COLOR.user }}>━</span> user
+              · <span style={{ color: '#e6e9ef' }}>●</span> headquarters
+            </div>
+            {STRENGTHS.map((st) => (
+              <label key={st.key} title={st.help} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '1px 0' }}>
+                <input type="checkbox" checked={strengths[st.key]} onChange={() => setStrengths({ ...strengths, [st.key]: !strengths[st.key] })} />
+                <svg width="28" height="6" aria-hidden="true"><line x1="1" y1="3" x2="27" y2="3" stroke="#e6e9ef" strokeWidth="1.6" strokeLinecap="round"
+                  strokeDasharray={st.dash ? st.dash.map((d) => d * 1.6).join(' ') : undefined} /></svg>
+                {st.label}
+              </label>))}
+            <div style={{ fontSize: 10, color: '#6b7280', marginTop: 2 }}>
+              Lines run to company headquarters, not to where the compute is used. Epoch AI's owners and users, plus users
+              compute-atlas researched (open a campus for sources). Hover a line for its evidence.
+              {linkData?.no_hq?.length > 0 && ` No headquarters set for: ${linkData.no_hq.join(', ')}.`}
+            </div>
+          </div>)}
           <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, padding: '6px 0 0' }}>
             Water
             <select value={water} onChange={(e) => setWater(e.target.value as any)}

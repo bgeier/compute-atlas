@@ -435,7 +435,8 @@ def dossier(site_id: str) -> dict | None:
     s = get(site_id)
     if s and s["source"] == "epoch":
         from . import surroundings
-        s = {**s, "surroundings": surroundings.for_site(site_id)}
+        from . import connections
+        s = {**s, "surroundings": surroundings.for_site(site_id), "reported_users": connections.reported_for(site_id)}
     return s
 
 

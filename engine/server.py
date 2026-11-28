@@ -111,6 +111,13 @@ async def datacenters_scalers():
     return await asyncio.to_thread(scalers.summary)
 
 
+@app.get("/datacenters/connections")
+async def datacenters_connections():
+    """Lines from each AI campus to its owners' and users' headquarters, with evidence strength."""
+    from . import connections
+    return connections.geojson()
+
+
 @app.get("/datacenters/site/{site_id:path}")
 async def datacenters_site(site_id: str):
     """One site's full dossier record (ids look like epoch:colossus-2, osm:way/123, pdb:45)."""

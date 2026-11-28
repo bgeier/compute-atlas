@@ -1,0 +1,67 @@
+{
+  "_about": "Users of AI campuses that Epoch AI doesn't list, researched by hand. evidence: confirmed (named by the operator, the user or an official filing), reported (named by press or a tracker, unconfirmed), speculative (inferred). Cite only pages that were actually read. Keep the note to what the sources say, including denials.",
+  "sites": {
+    "epoch:dayone-nusajaya": [
+      {
+        "company": "ByteDance",
+        "role": "user",
+        "evidence": "reported",
+        "note": "Reported as DayOne's largest customer, about 70% of revenue (TMT Post, via TrendForce); Bloomberg reports ByteDance secured capacity from DayOne. ArusGrid lists it as a tenant here, unconfirmed. No source ties it to this campus rather than Kempas.",
+        "sources": [
+          {"title": "TrendForce: Beyond Megaspeed, Southeast Asia's China-linked AI compute network (2026-11-23)", "url": "https://www.trendforce.com/news/2026/11/23/news-beyond-megaspeed-u-s-chip-curbs-spotlight-southeast-asias-china-linked-ai-compute-network-key-players-at-a-glance/"},
+          {"title": "ArusGrid: DayOne Nusajaya Tech Park campus", "url": "https://arusgrid.com/project/my-jhb-dayone-ntp"}
+        ],
+        "as_of": "2026-11-28"
+      },
+      {
+        "company": "Oracle",
+        "role": "user",
+        "evidence": "reported",
+        "note": "Reported as DayOne's second-largest client (TMT Post, via TrendForce), country not stated. ArusGrid lists it as a tenant here, unconfirmed. Oracle does lease DayOne's Batam campus in Indonesia.",
+        "sources": [
+          {"title": "TrendForce: Beyond Megaspeed, Southeast Asia's China-linked AI compute network (2026-11-23)", "url": "https://www.trendforce.com/news/2026/11/23/news-beyond-megaspeed-u-s-chip-curbs-spotlight-southeast-asias-china-linked-ai-compute-network-key-players-at-a-glance/"},
+          {"title": "ArusGrid: DayOne Nusajaya Tech Park campus", "url": "https://arusgrid.com/project/my-jhb-dayone-ntp"}
+        ],
+        "as_of": "2026-11-28"
+      }
+    ],
+    "epoch:dayone-kempas": [
+      {
+        "company": "ByteDance",
+        "role": "user",
+        "evidence": "reported",
+        "note": "Reported as DayOne's largest customer, about 70% of revenue (TMT Post, via TrendForce); Bloomberg reports ByteDance secured capacity from DayOne. ArusGrid lists it as a tenant here, unconfirmed. No source ties it to this campus rather than Nusajaya.",
+        "sources": [
+          {"title": "TrendForce: Beyond Megaspeed, Southeast Asia's China-linked AI compute network (2026-11-23)", "url": "https://www.trendforce.com/news/2026/11/23/news-beyond-megaspeed-u-s-chip-curbs-spotlight-southeast-asias-china-linked-ai-compute-network-key-players-at-a-glance/"},
+          {"title": "ArusGrid: DayOne Kempas Tech Park campus", "url": "https://arusgrid.com/project/my-jhb-dayone-kempas"}
+        ],
+        "as_of": "2026-11-28"
+      },
+      {
+        "company": "Oracle",
+        "role": "user",
+        "evidence": "reported",
+        "note": "Reported as DayOne's second-largest client (TMT Post, via TrendForce), country not stated. ArusGrid lists it as a tenant here, unconfirmed.",
+        "sources": [
+          {"title": "TrendForce: Beyond Megaspeed, Southeast Asia's China-linked AI compute network (2026-11-23)", "url": "https://www.trendforce.com/news/2026/11/23/news-beyond-megaspeed-u-s-chip-curbs-spotlight-southeast-asias-china-linked-ai-compute-network-key-players-at-a-glance/"},
+          {"title": "ArusGrid: DayOne Kempas Tech Park campus", "url": "https://arusgrid.com/project/my-jhb-dayone-kempas"}
+        ],
+        "as_of": "2026-11-28"
+      }
+    ],
+    "epoch:ytl-johor": [
+      {
+        "company": "Alibaba",
+        "role": "user",
+        "evidence": "reported",
+        "disputed": true,
+        "note": "The New York Times reported that Speedmatrix, the Malaysian subsidiary of Singapore-based Megaspeed, ran Nvidia chips at a YTL facility in Johor for Alibaba (via Mingtiandi; TrendForce corroborates for Johor without naming YTL). YTL Power called the reports \"speculative and unsubstantiated\" and says it complies with Malaysian law and US trade controls.",
+        "sources": [
+          {"title": "Mingtiandi: YTL Power denies aiding Nvidia chip transfers to Chinese customers (2026-11-23)", "url": "https://www.mingtiandi.com/real-estate/data-centres/malaysias-ytl-power-denies-aiding-nvidia-chip-transfers-to-chinese-customers/"},
+          {"title": "TrendForce: Beyond Megaspeed, Southeast Asia's China-linked AI compute network (2026-11-23)", "url": "https://www.trendforce.com/news/2026/11/23/news-beyond-megaspeed-u-s-chip-curbs-spotlight-southeast-asias-china-linked-ai-compute-network-key-players-at-a-glance/"}
+        ],
+        "as_of": "2026-11-28"
+      }
+    ]
+  }
+}
