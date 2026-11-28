@@ -149,6 +149,46 @@ Also needed:
   expires.
 - **A small manual queue:** new scalers and owner names, ticker changes, reader corrections.
 
+## Automated refresh
+
+`.github/workflows/refresh.yml` (#17, #20) runs the refresh on GitHub Actions:
+
+- **When:** every Monday 06:00 UTC (everything), daily at 07:00 UTC during the SEC filing seasons
+  (20 Jan–10 Mar, 20 Apr–15 May, 20 Jul–15 Aug, 20 Oct–15 Nov; `--only scalers`, skipped on
+  Mondays), and by hand from the Actions tab with an `only` choice.
+- **What:** checks out `main` and the `data` branch into `data/` (an orphan branch, created on the
+  first run), restores each cache file's date from git history, runs
+  `python -m engine.export --refresh` with `ATLAS_CACHE_DIR=data/cache` and `PUBLIC=1` into
+  `data/next`, then `engine.checks` against `data/published`. On a pass it writes the change log
+  (`engine.changes`), moves `next` to `published` and commits to `data` with the change log as the
+  commit body; a full run also publishes a release `data-YYYY-MM-DD`. On a failure it commits the
+  caches only, so the site keeps the last good export.
+- **Alerts:** `.github/scripts/alert.py` opens or comments on one issue labelled `refresh` when a run
+  doesn't publish (with the checks' summary and the run link) and closes it when a later run
+  publishes; opens one 10 days before the Earthdata token's `exp` claim; and opens one when a
+  source in `status.json` `source_dates` is older than its interval in `docs/SPIKE-data-sources.md`.
+
+What the owner sets once:
+
+- **Secret `EARTHDATA_TOKEN`** (Settings > Secrets and variables > Actions > Secrets): an
+  Earthdata Login token, renewed every 60 days. Without it the NO₂ refresh is skipped.
+- **Variable `ATLAS_CONTACT`** (same page, Variables): the project contact address for SEC's
+  User-Agent, not a personal one.
+- **Workflow permissions** (Settings > Actions > General): "Read and write permissions", so the
+  workflow can push to `data`, create releases and open issues.
+- **Schedules run only from the default branch.** The workflow has to be on `main` before the
+  crons fire; a manual run needs it there too.
+
+Notes:
+
+- Pushes made with the workflow's `GITHUB_TOKEN` don't trigger other workflows, so the deploy
+  should start on `workflow_run` of `refresh` (or be called from it), not on a push to `data`.
+- The 60-day inactivity rule disables schedules in public repositories without activity. Whether
+  bot commits to the `data` branch count is not documented; check after launch. GitHub emails the
+  owner before it disables a schedule, and one click re-enables it.
+- Per-source failure counts in `status.json` (open an issue when one source fails twice in a row)
+  need engine support and are not done yet; today any failed run opens the issue.
+
 ## Why people come back and share
 
 - **The monthly report** (email plus a page on the site): what came online, what broke ground, who

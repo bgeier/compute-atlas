@@ -1,0 +1,201 @@
+# Refresh the atlas data on a schedule and keep it on the `data` branch (#17), with alerts as
+# GitHub issues labelled `refresh` (#20). Setup: docs/PLAN-public.md, "Automated refresh".
+#
+# The data branch holds:
+#   cache/       the engine caches (runs/datacenters/ layout), committed on every run
+#   published/   the last export that passed the checks, with changes.json and changes.xml
+# During a run the new export is written to data/next and moved to published/ only if the checks pass.
+name: refresh
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"    # weekly full refresh, Monday 06:00 UTC
+    - cron: "0 7 * * *"    # daily SEC-only refresh, gated to the filing seasons below
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Refresh just this part"
+        type: choice
+        options: [all, scalers, power, surroundings]
+        default: all
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash   # bash -eo pipefail
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.plan.outputs.run }}
+      only: ${{ steps.plan.outputs.only }}
+      kind: ${{ steps.plan.outputs.kind }}
+    steps:
+      - id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+          INPUT_ONLY: ${{ inputs.only }}
+        run: |
+          run=true; only=""; kind=weekly
+          if [ "$EVENT" = workflow_dispatch ]; then
+            only="$INPUT_ONLY"; [ "$only" = all ] && only=""; kind=manual
+          elif [ "$SCHEDULE" = "0 7 * * *" ]; then
+            only=scalers; kind=sec
+            md=$((10#$(date -u +%m%d))); dow=$(date -u +%u)
+            # Filing seasons: late Jan-early Mar, late Apr-mid May, late Jul-mid Aug, late Oct-mid Nov.
+            if (( (md >= 120 && md <= 310) || (md >= 420 && md <= 515) ||
+                  (md >= 720 && md <= 815) || (md >= 1020 && md <= 1115) )); then
+              # Monday's weekly run already refreshes SEC.
+              [ "$dow" = 1 ] && run=false
+            else
+              run=false
+            fi
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "only=$only" >> "$GITHUB_OUTPUT"
+          echo "kind=$kind" >> "$GITHUB_OUTPUT"
+          echo "kind=$kind only=${only:-all} run=$run"
+
+  refresh:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      ONLY: ${{ needs.gate.outputs.only }}
+      KIND: ${{ needs.gate.outputs.kind }}
+      DATA: ${{ github.workspace }}/data
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+
+      - name: Check out the data branch into data/
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin data >/dev/null; then
+            # Full history without blobs: cheap, and lets us restore each cache file's date.
+            git fetch --filter=blob:none origin data
+            git worktree add -B data data FETCH_HEAD
+            python3 .github/scripts/restore_mtimes.py data cache
+            echo "PREV_REF=$(git -C data rev-parse HEAD)" >> "$GITHUB_ENV"
+          else
+            echo "No data branch yet: starting an orphan one."
+            git worktree add --detach data HEAD
+            git -C data switch --orphan data
+            echo "PREV_REF=" >> "$GITHUB_ENV"
+          fi
+          mkdir -p data/cache data/published
+          rm -rf data/next
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+
+      - name: Install dependencies
+        run: uv sync
+
+      - name: Export
+        id: export
+        continue-on-error: true
+        env:
+          ATLAS_CACHE_DIR: ${{ github.workspace }}/data/cache
+          ATLAS_CONTACT: ${{ vars.ATLAS_CONTACT }}
+          PUBLIC: "1"
+          EARTHDATA_TOKEN: ${{ secrets.EARTHDATA_TOKEN }}
+        run: |
+          args=(--out data/next --refresh)
+          [ -n "$ONLY" ] && args+=(--only "$ONLY")
+          uv run python -m engine.export "${args[@]}"
+
+      - name: Checks
+        id: checks
+        if: steps.export.outcome == 'success'
+        continue-on-error: true
+        run: |
+          uv run python -m engine.checks --new data/next --old data/published | tee "$RUNNER_TEMP/checks.md"
+
+      - name: Change log
+        id: changes
+        if: steps.checks.outcome == 'success'
+        run: |
+          uv run python -m engine.changes --new data/next --old data/published --since-ref "${PREV_REF:-none}" \
+            | tee "$RUNNER_TEMP/changes.md"
+          cat "$RUNNER_TEMP/changes.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish the export
+        id: publish
+        if: steps.changes.outcome == 'success'
+        run: |
+          rm -rf data/published
+          mv data/next data/published
+
+      - name: Commit to the data branch
+        id: commit
+        if: always() && steps.export.outcome != 'skipped'
+        run: |
+          rm -rf data/next   # left behind only when the checks failed: keep the last good export
+          day=$(date -u +%Y-%m-%d)
+          msg="$RUNNER_TEMP/commit-msg.txt"
+          if [ "${{ steps.publish.outcome }}" = success ]; then
+            echo "Refresh $day ($KIND${ONLY:+, $ONLY})" > "$msg"
+            echo >> "$msg"
+            if [ -s "$RUNNER_TEMP/changes.md" ]; then cat "$RUNNER_TEMP/changes.md" >> "$msg"; else echo "No changes." >> "$msg"; fi
+          else
+            echo "Refresh $day ($KIND${ONLY:+, $ONLY}): caches only, export not published" > "$msg"
+            echo >> "$msg"
+            echo "Export: ${{ steps.export.outcome }}. Checks: ${{ steps.checks.outcome }}." >> "$msg"
+            echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >> "$msg"
+          fi
+          cd data
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nothing changed on the data branch."
+          else
+            git commit -q -F "$msg"
+            git push -q origin HEAD:data
+          fi
+
+      - name: Release
+        if: steps.publish.outcome == 'success' && steps.commit.outcome == 'success' && env.ONLY == '' && env.KIND != 'sec'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="data-$(date -u +%Y-%m-%d)"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists; skipping."
+            exit 0
+          fi
+          notes="$RUNNER_TEMP/changes.md"
+          [ -s "$notes" ] || { echo "No changes." > "$notes"; }
+          gh release create "$tag" --target data --title "Data $(date -u +%Y-%m-%d)" --notes-file "$notes"
+
+      - name: Alerts
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EARTHDATA_TOKEN: ${{ secrets.EARTHDATA_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          EXPORT_OUTCOME: ${{ steps.export.outcome }}
+          CHECKS_OUTCOME: ${{ steps.checks.outcome }}
+          COMMIT_OUTCOME: ${{ steps.commit.outcome }}
+          PUBLISH_OUTCOME: ${{ steps.publish.outcome }}
+        run: |
+          python3 .github/scripts/alert.py \
+            --checks "$RUNNER_TEMP/checks.md" \
+            --status data/published/status.json
+
+      - name: Fail the run if the refresh did not publish
+        if: steps.publish.outcome != 'success'
+        run: |
+          echo "::error::Export ${{ steps.export.outcome }}, checks ${{ steps.checks.outcome }}: the last good data was kept."
+          exit 1
