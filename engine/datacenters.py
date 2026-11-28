@@ -18,6 +18,7 @@ import html
 import io
 import json
 import logging
+import os
 import re
 import time
 from pathlib import Path
@@ -28,8 +29,12 @@ from .config import CONFIG, HTTPX_VERIFY
 
 log = logging.getLogger("atlas.datacenters")
 
-DIR: Path = CONFIG.runs_dir / "datacenters"
-UA = "compute-atlas/0.1 (personal research tool)"
+# ATLAS_CACHE_DIR lets the GitHub Actions refresh keep its caches on the data branch checkout.
+DIR: Path = Path(os.environ["ATLAS_CACHE_DIR"]) if os.environ.get("ATLAS_CACHE_DIR") else CONFIG.runs_dir / "datacenters"
+# SEC fair access asks for a contact in the User-Agent: a project address, never a personal one.
+UA = f"compute-atlas/0.1 (+https://github.com/bgeier/compute-atlas{'; ' + os.environ['ATLAS_CONTACT'] if os.environ.get('ATLAS_CONTACT') else ''})"
+# PUBLIC=1 leaves out sources not cleared for republishing (PeeringDB, Yahoo prices): see docs/PLAN-public.md.
+PUBLIC = os.environ.get("PUBLIC") == "1"
 MAX_AGE = 7 * 86400
 
 EPOCH_SITES = "https://epoch.ai/data/data_centers/data_centers.csv"
@@ -404,7 +409,7 @@ def _load() -> None:
         if s.get("timeline"):
             s = {**s, "timeline": [{**t, **_basis(t, today)} for t in s["timeline"]], "retrieved": retrieved}
         sites[s["id"]] = s
-    for s in _read("peeringdb.json", {}).get("sites", []):
+    for s in ([] if PUBLIC else _read("peeringdb.json", {}).get("sites", [])):   # AUP: no bulk redistribution
         sites[s["id"]] = s
     for s in _planned():
         sites[s["id"]] = s
@@ -493,6 +498,8 @@ async def refresh(force: bool = False) -> None:
                                      follow_redirects=True) as c:
             for name, step in (("epoch.json", _fetch_epoch), ("epoch_map.json", _fetch_epoch_map),
                                ("peeringdb.json", _fetch_peeringdb)):
+                if name == "peeringdb.json" and PUBLIC:
+                    continue
                 if force or _stale(name):
                     try:
                         await step(c)

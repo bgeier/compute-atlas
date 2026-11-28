@@ -321,7 +321,8 @@ async def refresh() -> None:
     async with httpx.AsyncClient(timeout=120, follow_redirects=True, verify=dc.HTTPX_VERIFY,
                                  headers={"User-Agent": dc.UA}) as c:
         await _fetch_sec(c)
-        await _fetch_prices(c)
+        if not dc.PUBLIC:            # Yahoo's terms don't allow republishing prices
+            await _fetch_prices(c)
 
 
 # ── scorecard: rank product over metric families ──────────────────────────────
@@ -394,7 +395,7 @@ def _metrics(name: str, sc: dict) -> dict | None:
     new_debt = (r["borrowed_bn"] - ago["borrowed_bn"]
                 if r.get("borrowed_bn") is not None and ago.get("borrowed_bn") is not None else None)
     env = next((e for e in reversed(sc["environment"]) if e["gw_online"]), None)
-    price = dc._read("scalers/prices.json", {}).get(name, {}).get("price")
+    price = None if dc.PUBLIC else dc._read("scalers/prices.json", {}).get(name, {}).get("price")
     sec = dc._read(_sec_file(name), None) if sc["sec"] else None
     shares = _shares(sec) if sec else None
     mcap = price * shares / 1e9 if price and shares else None
