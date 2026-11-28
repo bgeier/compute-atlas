@@ -731,7 +731,8 @@ export default function AtlasPage() {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<any>(null);
   const [features, setFeatures] = useState<Feature[]>([]);
-  const [on, setOn] = useState<Record<string, boolean>>({ epoch: true, osm: true, peeringdb: false, pipeline: true });  const [sel, setSel] = useState<string | null>(null);
+  const [on, setOn] = useState<Record<string, boolean>>({ epoch: true, osm: true, peeringdb: false, pipeline: true });
+  const [sel, setSel] = useState<string | null>(null);
   const [q, setQ] = useState('');
   const [satellite, setSatellite] = useState(false);
   const [status, setStatus] = useState<any>(null);
