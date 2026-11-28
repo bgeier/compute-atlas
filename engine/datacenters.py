@@ -469,9 +469,9 @@ def dossier(site_id: str) -> dict | None:
     s = get(site_id)
     if s and s["source"] == "epoch":
         from . import surroundings
-        from . import connections, power
+        from . import connections, power, utility
         s = {**s, "surroundings": surroundings.for_site(site_id), "reported_users": connections.reported_for(site_id),
-             "power": power.for_site(s)}
+             "power": power.for_site(s), "utility": utility.for_site(s)}
     return s
 
 
@@ -525,6 +525,11 @@ async def refresh(force: bool = False) -> None:
                 await power.refresh()
             except Exception as e:  # noqa: BLE001
                 log.warning("power refresh failed (%s: %s); keeping last cache", type(e).__name__, e)
+            from . import utility
+            try:
+                await utility.refresh()
+            except Exception as e:  # noqa: BLE001
+                log.warning("utility refresh failed (%s: %s); keeping last cache", type(e).__name__, e)
             await _fetch_osm(c)
             _load()
 

@@ -50,15 +50,17 @@ def _dump(out: Path, rel: str, data) -> int:
 
 
 async def _refresh(only: str | None) -> None:
-    from . import power, scalers, surroundings
+    from . import power, scalers, surroundings, utility
     if only == "scalers":
         await scalers.refresh()
     elif only == "power":
         await power.refresh()
+    elif only == "utility":
+        await utility.refresh()
     elif only == "surroundings":
         await surroundings.refresh()
     else:
-        await dc.refresh()          # Epoch, OSM, geocoding, then scalers, surroundings and power
+        await dc.refresh()          # Epoch, OSM, geocoding, then scalers, surroundings, power and utility
 
 
 def export(out: Path) -> dict:
@@ -93,7 +95,7 @@ def export(out: Path) -> dict:
 def _source_dates() -> dict:
     """When each cached source was last fetched, for the site's freshness line and the checks."""
     out = {}
-    for name in ("epoch.json", "epoch_map.json", "peeringdb.json", "power/plants.json",
+    for name in ("epoch.json", "epoch_map.json", "peeringdb.json", "power/plants.json", "utility/territory.json",
                  "surroundings/air.json", "surroundings/no2.json", "surroundings/water.json"):
         p = dc._path(name)
         if p.exists() and not (dc.PUBLIC and name == "peeringdb.json"):
@@ -108,7 +110,7 @@ def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(prog="python -m engine.export", description=__doc__.split("\n\n")[0])
     ap.add_argument("--out", required=True, type=Path, help="directory to write the static data into")
     ap.add_argument("--refresh", action="store_true", help="refresh sources before exporting")
-    ap.add_argument("--only", choices=["scalers", "power", "surroundings"], help="refresh just this part")
+    ap.add_argument("--only", choices=["scalers", "power", "utility", "surroundings"], help="refresh just this part")
     args = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(name)s %(levelname)s %(message)s")
     if args.refresh:
