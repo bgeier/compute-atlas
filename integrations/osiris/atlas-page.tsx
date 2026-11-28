@@ -21,7 +21,7 @@ const SOURCES = [
   { key: 'epoch', label: 'AI campuses (Epoch AI)', color: '#f5b83d' },
   { key: 'osm', label: 'OpenStreetMap', color: '#4fb3ff' },
   { key: 'peeringdb', label: 'Colocation (PeeringDB)', color: '#9b8cff' },
-  { key: 'pipeline', label: 'Planned projects (researched)', color: '#ff7a59' },
+  { key: 'pipeline', label: 'Pipeline not in Epoch (researched)', color: '#ff7a59' },
 ] as const;
 const STATUS_COLOR: Record<string, string> = {
   operational: '#3ddc84', 'under construction': '#f5b83d', planned: '#ff7a59', unknown: '#9aa4b2',
@@ -313,6 +313,7 @@ function Dossier({ id, onClose }: { id: string; onClose: () => void }) {
           {row('Power announced', s.power_mw ? `${fmt(s.power_mw)} MW` : '—')}
           {row('Location', s.location_note || '—')}
           {row('Researched', s.as_of || '—')}
+          {s.note && <p style={{ fontSize: 12, color: '#c3c9d4', margin: '6px 0 0' }}>{s.note}</p>}
         </>)}
         {s.part_of && row('Part of', s.part_of.replace(/^epoch:/, '') + ' (Epoch AI campus)')}
         {s.reported_users?.length > 0 && (<>

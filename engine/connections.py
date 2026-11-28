@@ -79,7 +79,7 @@ def geojson() -> dict:
     """Lines from each Epoch campus to the headquarters of its owners and users, plus HQ points."""
     comps, feats, used, missing = _companies(), [], {}, set()
     for s in dc.all_sites():
-        if s["source"] != "epoch" or s.get("lat") is None:
+        if s["source"] not in ("epoch", "pipeline") or s.get("lat") is None:
             continue
         for c in for_site(s):
             hq = comps.get(c["company"])

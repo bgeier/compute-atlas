@@ -378,8 +378,9 @@ def _planned() -> list[dict]:
     out = []
     for p in data.get("projects", []):
         if p.get("id") and p.get("lat") is not None and p.get("lon") is not None:
+            stage = p.get("stage")
             out.append({**p, "source": "pipeline", "operator": p.get("developer"),
-                        "status": "cancelled" if p.get("stage") == "cancelled" else "planned"})
+                        "status": stage if stage in ("under construction", "cancelled") else "planned"})
     return out
 
 

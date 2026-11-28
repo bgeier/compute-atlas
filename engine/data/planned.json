@@ -1,4 +1,186 @@
 {
-  "_about": "Planned data center projects that Epoch AI doesn't track yet, researched by hand or accepted from the weekly proposed-candidates PR (#21, #25). One entry per project: id ('planned:<slug>'), name, developer, users (optional), country, lat, lon, location_note (how precise the point is), power_mw (as announced, or null), stage (announced | land acquired | rezoning filed | rezoning approved | permits | interconnection requested | cancelled), stage_date, sources [{title, url}] (only pages actually read), as_of. Remove an entry once Epoch tracks the campus.",
-  "projects": []
+  "_about": "Data center projects that Epoch AI doesn't track yet, researched by hand or accepted from the weekly proposed-candidates PR (#21, #25). One entry per project: id ('planned:<slug>'), name, developer, users [{name, confidence: confident | likely | speculative}], country, lat, lon, location_note (how precise the point is), power_mw (as announced, or null), stage (announced | land acquired | rezoning filed | rezoning approved | permits | interconnection requested | under construction | stalled | cancelled), stage_date (date of the fact behind the stage), note, sources [{title, url}] (only pages actually read), as_of. Remove an entry once Epoch tracks the campus.",
+  "projects": [
+    {
+      "id": "planned:meta-el-paso",
+      "name": "Meta El Paso",
+      "developer": "Meta (joint venture with BlackRock)",
+      "users": [{"name": "Meta", "confidence": "confident"}],
+      "country": "United States",
+      "lat": 31.7619, "lon": -106.4850,
+      "location_note": "City-level point (El Paso, Texas); the sources read don't give the site address.",
+      "power_mw": 1000,
+      "stage": "under construction",
+      "stage_date": "2025-10-15",
+      "note": "Meta broke ground in October 2025 on a campus that can scale to 1 GW; in March 2026 it raised the investment to more than $10B. In July 2026 Meta and BlackRock announced a joint venture (BlackRock 80%, Meta 20%) for a roughly $14B campus that Meta leases, due online in 2028. Grid connection is through El Paso Electric.",
+      "sources": [
+        {"title": "Meta: Breaking Ground on Our New AI-Optimized Data Center in El Paso (2025-10-15, updated 2026-03-26)", "url": "https://about.fb.com/news/2025/10/metas-new-ai-optimized-data-center-el-paso/"},
+        {"title": "SiliconANGLE: Meta to build $14B El Paso data center campus with BlackRock (2026-07-28)", "url": "https://siliconangle.com/2026/07/28/meta-build-14b-el-paso-data-center-campus-blackrock/"}
+      ],
+      "as_of": "2026-11-28"
+    },
+    {
+      "id": "planned:google-india-ai-hub-vizag",
+      "name": "Google India AI Hub, Visakhapatnam",
+      "developer": "AdaniConneX and Nxtra by Airtel (construction), for Google",
+      "users": [{"name": "Google", "confidence": "confident"}],
+      "country": "India",
+      "lat": 17.6868, "lon": 83.2185,
+      "location_note": "City-level point (Visakhapatnam); groundbreaking was at Tarluvada, Visakhapatnam district. Three campuses are planned.",
+      "power_mw": 1000,
+      "stage": "under construction",
+      "stage_date": "2026-04-28",
+      "note": "Google broke ground on 28 April 2026 on a gigawatt-scale AI hub of three data center campuses (\"nearly 1 GW in a single location\", per Adani). AdaniConneX and Nxtra by Airtel lead construction. Google's $15B figure covers its wider India AI investment for 2026–2030, not only this hub.",
+      "sources": [
+        {"title": "Google Cloud Press Corner: Google Breaks Ground on India AI Hub (2026-04-28)", "url": "https://www.googlecloudpresscorner.com/2026-04-28-Google-Breaks-Ground-on-India-AI-Hub%2C-Launching-a-National-Industrial-Ecosystem-Alongside-Indias-Digital-Infrastructure-Milestone"},
+        {"title": "Adani newsroom: Google breaks ground on India AI hub (2026-04-28)", "url": "https://www.adani.com/newsroom/media-releases/google-breaks-ground-on-india-ai-hub-launching-a-national-industrial-ecosystem"}
+      ],
+      "as_of": "2026-11-28"
+    },
+    {
+      "id": "planned:reliance-meta-jamnagar",
+      "name": "Reliance–Meta Jamnagar",
+      "developer": "Reliance Industries",
+      "users": [{"name": "Meta", "confidence": "confident"}],
+      "country": "India",
+      "lat": 22.4707, "lon": 70.0577,
+      "location_note": "City-level point (Jamnagar, Gujarat); the source read doesn't give the site.",
+      "power_mw": 168,
+      "stage": "announced",
+      "stage_date": "2026-06-10",
+      "note": "Reliance will build and run a 168 MW AI data center that Meta leases, Meta's first built-to-suit facility in India, due within two years, on renewable power and cooled with desalinated seawater. Reliance has separately described gigawatt-scale plans for Jamnagar; those aren't covered by the source read.",
+      "sources": [
+        {"title": "pv magazine India: Reliance, Meta to develop 168 MW AI data centre powered by renewable energy in Jamnagar (2026-06-10)", "url": "https://www.pv-magazine-india.com/2026/06/10/reliance-meta-to-develop-168-mw-ai-data-centre-powered-by-renewable-energy-in-jamnagar/"}
+      ],
+      "as_of": "2026-11-28"
+    },
+    {
+      "id": "planned:tiktok-pecem",
+      "name": "TikTok data center, Pecém",
+      "developer": "Omnia Data Centers (Pátria Investimentos); power from Casa dos Ventos",
+      "users": [{"name": "ByteDance", "confidence": "confident"}],
+      "country": "Brazil",
+      "lat": -3.5850, "lon": -38.8800,
+      "location_note": "Approximate: the industrial area of the Pecém industrial and port complex (CIPP), Ceará export-processing zone, inland from the port; the exact plot isn't given.",
+      "power_mw": 300,
+      "stage": "under construction",
+      "stage_date": "2026-01-15",
+      "note": "TikTok announced its first Latin American data center in December 2025 (more than R$200B through 2035). Works began in January 2026; by late February earthworks on the first building were nearly done. Each of four approved phases is 300 MW (200 MW of ByteDance equipment); only the first has an investor. First operations planned around mid- to late 2027; sources differ on the month.",
+      "sources": [
+        {"title": "TikTok Newsroom: TikTok anuncia seu primeiro data center na América Latina (2025-12-04)", "url": "https://newsroom.tiktok.com/tiktok-anuncia-seu-primeiro-data-center-na-america-latina-com-investimento-superior-a-200-billhoes?lang=pt-BR"},
+        {"title": "O POVO: Data center do TikTok inicia obras no Pecém (2026-01-15)", "url": "https://www.opovo.com.br/noticias/economia/2026/01/15/amp/data-center-do-tiktok-inicia-obras-no-pecem.html"},
+        {"title": "Diário do Nordeste: Data center do TikTok no Ceará começa a operar em 2027, diz Omnia (2026-02-26)", "url": "https://diariodonordeste.verdesmares.com.br/negocios/data-center-do-tiktok-no-ceara-comeca-a-operar-em-2027-diz-omnia-1.3745712"}
+      ],
+      "as_of": "2026-11-28"
+    },
+    {
+      "id": "planned:fermi-project-matador",
+      "name": "Fermi America Project Matador",
+      "developer": "Fermi America",
+      "users": [],
+      "country": "United States",
+      "lat": 35.2220, "lon": -101.8313,
+      "location_note": "City-level point (Amarillo, Texas); the source read doesn't give the site.",
+      "power_mw": 11000,
+      "stage": "stalled",
+      "stage_date": "2026-04-20",
+      "note": "Planned 11 GW campus powered by gas turbines, solar and batteries, with four nuclear reactors proposed. Construction had started and gas power was permitted, but no tenant had signed. In April 2026 the CEO and CFO left and the company announced \"Fermi 2.0\"; its stock was down more than 80% from the October 2025 IPO.",
+      "sources": [
+        {"title": "E&E News: CEO's exit casts doubt on massive Texas data center plan (2026-04-20)", "url": "https://www.eenews.net/articles/ceos-exit-casts-doubt-on-massive-texas-data-center-plan/"}
+      ],
+      "as_of": "2026-11-28"
+    },
+    {
+      "id": "planned:homer-city",
+      "name": "Homer City data center campus",
+      "developer": "Homer City Redevelopment (majority owned by Knighthead Capital); Kiewit building the gas plant",
+      "users": [],
+      "country": "United States",
+      "lat": 40.5117, "lon": -79.1953,
+      "location_note": "Former Homer City Generating Station, 1750 Powerplant Rd., Center Township, Indiana County, Pennsylvania.",
+      "power_mw": null,
+      "stage": "permits",
+      "stage_date": "2025-11-18",
+      "note": "A 3,200-acre gas-powered data center campus on the site of Pennsylvania's largest coal plant (closed 2023). The 4.5 GW gas plant's air plan approval was issued 18 November 2025 and appealed by Clean Air Council, PennFuture and Sierra Club in December; about a dozen more permits were pending in January 2026, and DEP lists further permit actions through November 2026. No data center tenant named; data center MW not given.",
+      "sources": [
+        {"title": "Pennsylvania DEP: Homer City Generation Site Redevelopment (updated 2026-11-23)", "url": "https://www.pa.gov/agencies/dep/about-dep/regional-office-locations/northwest-regional-office/northwest-community-information/homer-city-generation-redevelopment.html"},
+        {"title": "Inquirer / Capital & Main: Will an old Pennsylvania coal town get a reboot from AI? (2026-01-14)", "url": "https://www.inquirer.com/news/pennsylvania/will-an-old-pennsylvania-coal-town-get-a-reboot-from-ai-20260114.html"}
+      ],
+      "as_of": "2026-11-28"
+    },
+    {
+      "id": "planned:wonder-valley-alberta",
+      "name": "Wonder Valley (Alberta)",
+      "developer": "O'Leary Digital / O'Leary Ventures",
+      "users": [],
+      "country": "Canada",
+      "lat": 54.83, "lon": -118.78,
+      "location_note": "Approximate: Greenview Industrial Gateway, about 40 km south of Grande Prairie on Highway 40 near the Smoky River.",
+      "power_mw": 7500,
+      "stage": "announced",
+      "stage_date": "2026-05-13",
+      "note": "Proposed 7.5 GW campus on more than 7,000 acres in four phases, designed on spec with no tenant. The developer says permitting is underway (February 2026); the municipality said in May 2026 the land purchase wasn't final and no new provincial permits had been applied for. Alberta exempted it from an environmental impact assessment in April 2026. Construction hoped for late 2028. Sturgeon Lake Cree Nation opposes it.",
+      "sources": [
+        {"title": "PR Newswire: O'Leary Digital forms joint venture to advance 7.5 GW Wonder Valley Utah campus; Alberta permitting underway (2026-02-18)", "url": "https://tools.prnewswire.com/en-us/live/20823/release/20260217EN90212"},
+        {"title": "Salt Lake Tribune: Kevin O'Leary's other Wonder Valley data center in Canada is running behind schedule (2026-05-13)", "url": "https://www.sltrib.com/news/2026/05/13/kevin-olearys-other-wonder-valley/"},
+        {"title": "The Logic: The truth about Wonder Valley (2025-12-10)", "url": "https://thelogic.co/news/the-big-read/wonder-valley-data-centre-alberta-kevin-oleary/"}
+      ],
+      "as_of": "2026-11-28"
+    },
+    {
+      "id": "planned:wonder-valley-utah",
+      "name": "Wonder Valley (Utah)",
+      "developer": "O'Leary Digital with West GenCo",
+      "users": [],
+      "country": "United States",
+      "lat": 41.52, "lon": -113.08,
+      "location_note": "County-level point (Box Elder County, Utah); the sources read don't give the site.",
+      "power_mw": 7500,
+      "stage": "announced",
+      "stage_date": "2026-02-18",
+      "note": "Proposed 7.5 GW campus, the US sibling of Wonder Valley Alberta (15 GW combined across about 26,000 acres). A joint venture with West GenCo handles permitting. No tenant named.",
+      "sources": [
+        {"title": "PR Newswire: O'Leary Digital forms joint venture to advance 7.5 GW Wonder Valley Utah campus (2026-02-18)", "url": "https://tools.prnewswire.com/en-us/live/20823/release/20260217EN90212"},
+        {"title": "Salt Lake Tribune: Kevin O'Leary's other Wonder Valley data center (2026-05-13)", "url": "https://www.sltrib.com/news/2026/05/13/kevin-olearys-other-wonder-valley/"}
+      ],
+      "as_of": "2026-11-28"
+    },
+    {
+      "id": "planned:stargate-korea-pohang",
+      "name": "Stargate Korea (Pohang, Samsung)",
+      "developer": "Samsung SDS",
+      "users": [{"name": "OpenAI", "confidence": "likely"}],
+      "country": "South Korea",
+      "lat": 36.0190, "lon": 129.3435,
+      "location_note": "City-level point (Pohang) from October 2025 domestic reports; no site has been settled.",
+      "power_mw": null,
+      "stage": "stalled",
+      "stage_date": "2026-09-09",
+      "note": "OpenAI, Samsung and SK announced Stargate Korea in October 2025, with one center reported for Pohang (Samsung) and one for South Jeolla (SK). By September 2026 sites, power and funding were still unsettled; Samsung SDS said nothing was confirmed, and OpenAI said the design had changed and an update would come within the year. Initial size was reported around 20 MW per site; figures varied.",
+      "sources": [
+        {"title": "OpenAI: Samsung and SK join OpenAI's Stargate initiative (2025-10-01)", "url": "https://openai.com/index/samsung-and-sk-join-stargate"},
+        {"title": "Korea JoongAng Daily: OpenAI's Stargate project in Korea stuck at starting gate (2026-09-07)", "url": "https://www.koreajoongangdaily.com/business/openais-stargate-project-in-korea-stuck-at-starting-gate-as-samsung-sk-report-little-progress/12856484"},
+        {"title": "Korea JoongAng Daily: Stargate Korea progress update coming within the year, OpenAI says (2026-09-09)", "url": "https://www.koreajoongangdaily.com/business/stargate-korea-progress-update-coming-within-the-year-openai-says/12867728"}
+      ],
+      "as_of": "2026-11-28"
+    },
+    {
+      "id": "planned:stargate-korea-south-jeolla",
+      "name": "Stargate Korea (South Jeolla, SK)",
+      "developer": "SK Telecom",
+      "users": [{"name": "OpenAI", "confidence": "likely"}],
+      "country": "South Korea",
+      "lat": 34.8161, "lon": 126.4629,
+      "location_note": "Province-level point (South Jeolla, at the provincial seat Muan) from October 2025 domestic reports; no site has been settled.",
+      "power_mw": null,
+      "stage": "stalled",
+      "stage_date": "2026-09-09",
+      "note": "The SK side of Stargate Korea. SK Telecom said in September 2026 there had been no progress since the October 2025 memorandum and OpenAI's demand wasn't finalised; an industry source said finding a site with enough power and water was the problem.",
+      "sources": [
+        {"title": "OpenAI: Samsung and SK join OpenAI's Stargate initiative (2025-10-01)", "url": "https://openai.com/index/samsung-and-sk-join-stargate"},
+        {"title": "Korea JoongAng Daily: OpenAI's Stargate project in Korea stuck at starting gate (2026-09-07)", "url": "https://www.koreajoongangdaily.com/business/openais-stargate-project-in-korea-stuck-at-starting-gate-as-samsung-sk-report-little-progress/12856484"}
+      ],
+      "as_of": "2026-11-28"
+    }
+  ]
 }
