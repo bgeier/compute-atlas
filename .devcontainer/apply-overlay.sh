@@ -15,13 +15,17 @@ DST=vendor/osiris
 git -C "$DST" checkout -q -- .
 git -C "$DST" clean -fdq -- src
 
-# Pages: <name>-page.tsx becomes /<name>. Any other top-level .tsx is a component.
+# Pages: <name>-page.tsx becomes /<name>, and <name>-layout.tsx its layout (server-side metadata
+# such as the title). Any other top-level .tsx is a component.
 for f in "$SRC"/*.tsx; do
   name="$(basename "$f")"
   case "$name" in
     *-page.tsx)
       mkdir -p "$DST/src/app/${name%-page.tsx}"
       cp "$f" "$DST/src/app/${name%-page.tsx}/page.tsx" ;;
+    *-layout.tsx)
+      mkdir -p "$DST/src/app/${name%-layout.tsx}"
+      cp "$f" "$DST/src/app/${name%-layout.tsx}/layout.tsx" ;;
     *) cp "$f" "$DST/src/components/$name" ;;
   esac
 done

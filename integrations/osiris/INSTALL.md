@@ -10,6 +10,7 @@ checkout, copies these files over it and applies `.devcontainer/osiris-overlay.p
 | File here | Goes to |
 |---|---|
 | `atlas-page.tsx` | `src/app/atlas/page.tsx` — the atlas at `/atlas`: the map, layers, filters, dossiers and the scalers panel |
+| `atlas-layout.tsx` | `src/app/atlas/layout.tsx` — the page title and description for `/atlas` |
 | `routes/engine-proxy-route.ts` | `src/app/api/engine/[...path]/route.ts` — same-origin proxy to the engine |
 
 `apply-overlay.sh` reads each route's destination from this table; a route without a row goes

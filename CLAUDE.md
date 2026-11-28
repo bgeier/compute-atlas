@@ -20,7 +20,7 @@ Remote: `origin` is bgeier/compute-atlas.
 ## Layout
 
 - `engine/`: `datacenters.py` (the atlas pipeline and cache in `runs/datacenters/`), the per-site enrichers (`power.py`, `utility.py`, `surroundings.py`, `scalers.py`, `connections.py`, `companies.py`, `dedup.py`, `imagery.py`, `xlsx.py`), `export.py` / `checks.py` / `changes.py` (the static build), `server.py` (API), `config.py` (env settings), `data/` (curated inputs).
-- `integrations/osiris/`: the overlay source: `atlas-page.tsx` (becomes `/atlas`) and the `/api/engine` proxy route, copied into Osiris. `INSTALL.md` maps each file to its destination.
+- `integrations/osiris/`: the overlay source: `atlas-page.tsx` (becomes `/atlas`, with its title in `atlas-layout.tsx`) and the `/api/engine` proxy route, copied into Osiris. `INSTALL.md` maps each file to its destination.
 - `vendor/osiris/`: Osiris checkout (gitignored), pinned to `OSIRIS_REF`. Generated; see below.
 - `site/`: the static Vite site published by `.github/workflows/deploy.yml`.
 - `runs/`: local engine caches (gitignored).
