@@ -2,9 +2,13 @@
 
 EIA publishes every US generator of 1 MW or more each month, operating and planned, with plant
 coordinates. We keep plants (generators summed per plant and status), then for each US campus
-report what generates within 10 and 50 km, by fuel, and what is planned. A plant within 3 km, or
-named for the campus's companies, is flagged as possibly dedicated: that's a location and name
-match, not proof the plant serves the campus.
+report what generates within 10 and 50 km, by fuel, and what is planned.
+
+Plants within 3 km are "adjacent". Being next door says nothing about who buys the power: most
+adjacent plants predate the campus and sell into the regional grid. A plant is "possibly built for
+the campus" only when it is named for the campus's companies, or it is adjacent and some of its
+capacity came (or is planned to come) online from the year before construction started. Even then
+it's a timing and location match, not proof of a contract.
 """
 from __future__ import annotations
 
@@ -73,11 +77,15 @@ def _plants(data: bytes) -> dict:
             p = plants.setdefault(g["Plant ID"], {"id": g["Plant ID"], "name": g.get("Plant Name"),
                                                   "operator": g.get("Entity Name"), "state": g.get("Plant State"),
                                                   "lat": round(lat, 5), "lon": round(lon, 5),
-                                                  "operating_mw": 0.0, "planned_mw": 0.0, "fuels": {}, "planned": []})
+                                                  "operating_mw": 0.0, "planned_mw": 0.0, "fuels": {}, "planned": [],
+                                                  "years": []})
             fuel = FUEL.get((g.get("Energy Source Code") or "").strip(), "other")
             if status == "operating":
                 p["operating_mw"] += mw
                 p["fuels"][fuel] = p["fuels"].get(fuel, 0) + mw
+                y = _num(g.get("Operating Year"))
+                if y:
+                    p["years"].append([int(y), round(mw, 1)])
             else:
                 p["planned_mw"] += mw
                 p["planned"].append({"mw": mw, "fuel": fuel, "tech": g.get("Technology"),
@@ -86,6 +94,8 @@ def _plants(data: bytes) -> dict:
         p["operating_mw"], p["planned_mw"] = round(p["operating_mw"], 1), round(p["planned_mw"], 1)
         mix = p["fuels"] or {x["fuel"]: x["mw"] for x in p["planned"]}
         p["fuel"] = max(mix, key=mix.get) if mix else "other"
+        ys = [y for y, _ in p["years"]]
+        p["first_year"], p["last_year"] = (min(ys), max(ys)) if ys else (None, None)
     return {k: v for k, v in plants.items() if v["operating_mw"] + v["planned_mw"] >= MIN_MW}
 
 
@@ -116,6 +126,8 @@ def for_site(s: dict) -> dict | None:
         return {"configured": False}
     from .dedup import _campus_tokens, _tokens
     ctok = _campus_tokens(s)
+    dates = [t["date"] for t in s.get("timeline") or [] if t.get("date")]
+    start = int(min(dates)[:4]) if dates else None       # first dated entry, usually land clearing
     near = []
     for p in cache["plants"].values():
         if abs(p["lat"] - s["lat"]) > 0.5 or abs(p["lon"] - s["lon"]) > 0.7:
@@ -123,8 +135,15 @@ def for_site(s: dict) -> dict | None:
         d = _km(s, p)
         if d <= AREA_KM:
             named = bool(ctok & _tokens(p["name"], p["operator"]))
+            adjacent = d <= ADJACENT_KM
+            new_mw = round(sum(mw for y, mw in p.get("years") or [] if start and y >= start - 1), 1)
+            reason = ("named for the campus's companies" if named
+                      else f"{new_mw:,.0f} MW online since {start - 1}" if adjacent and start and new_mw
+                      else "planned capacity next to the campus" if adjacent and p["planned_mw"] else None)
             near.append({**{k: p[k] for k in ("id", "name", "operator", "operating_mw", "planned_mw", "fuel", "planned")},
-                         "km": round(d, 1), "dedicated": d <= ADJACENT_KM or named, "named": named})
+                         "first_year": p.get("first_year"), "last_year": p.get("last_year"),
+                         "km": round(d, 1), "adjacent": adjacent, "named": named,
+                         "dedicated": bool(reason), "reason": reason})
     near.sort(key=lambda p: p["km"])
 
     def mix(r):
@@ -139,7 +158,8 @@ def for_site(s: dict) -> dict | None:
     return {"configured": True, "file": cache.get("file"),
             "within_10km": mix(NEAR_KM), "within_50km": mix(AREA_KM),
             "plants_10km": [p for p in near if p["km"] <= NEAR_KM][:15],
-            "dedicated": [p for p in near if p["dedicated"]],
+            "campus_start": start,
+            "adjacent": [p for p in near if p["adjacent"] or p["dedicated"]],
             "planned": planned[:20], "planned_mw_50km": round(sum(x["mw"] for x in planned), 1)}
 
 

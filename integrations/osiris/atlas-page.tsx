@@ -233,17 +233,26 @@ function PowerNearby({ p }: { p: any }) {
     {row('Within 10 km', <FuelMix mix={p.within_10km} />)}
     {row('Within 50 km', <FuelMix mix={p.within_50km} />)}
     {row('Planned, 50 km', p.planned_mw_50km ? `${fmt(p.planned_mw_50km)} MW` : 'none')}
-    {p.dedicated?.length > 0 && (<>
-      <div style={{ fontSize: 12, color: '#9aa4b2', marginTop: 6 }}>Possibly dedicated (within 3 km, or named for the campus's companies)</div>
+    {p.adjacent?.length > 0 && (<>
+      <div style={{ fontSize: 12, color: '#9aa4b2', marginTop: 6 }}>
+        Adjacent (within 3 km){p.campus_start ? `; campus work began ${p.campus_start}` : ''}
+      </div>
       <ul style={{ fontSize: 12, paddingLeft: 16, listStyle: 'disc' }}>
-        {p.dedicated.map((x: any) => <li key={x.id}><span style={{ color: FUEL_COLOR(x.fuel) }}>●</span> {x.name}
-          <span style={{ color: '#9aa4b2' }}> · {x.operator} · {x.km} km · {fmt(x.operating_mw)} MW operating{x.planned_mw ? `, ${fmt(x.planned_mw)} MW planned` : ''}</span></li>)}
+        {p.adjacent.map((x: any) => <li key={x.id}><span style={{ color: FUEL_COLOR(x.fuel) }}>●</span> {x.name}
+          <span style={{ color: '#9aa4b2' }}> · {x.operator} · {x.km} km · {fmt(x.operating_mw)} MW operating
+            {x.first_year ? ` (online ${x.first_year}${x.last_year && x.last_year !== x.first_year ? `–${x.last_year}` : ''})` : ''}
+            {x.planned_mw ? `, ${fmt(x.planned_mw)} MW planned` : ''}</span>
+          {x.dedicated
+            ? <div style={{ fontSize: 11, color: '#f5b83d' }}>Possibly built for the campus: {x.reason}</div>
+            : <div style={{ fontSize: 11, color: '#6b7280' }}>Predates the campus; likely sells into the regional grid</div>}
+        </li>)}
       </ul></>)}
     {p.plants_10km?.length > 0 && (<details style={{ fontSize: 12, marginTop: 4 }}>
       <summary style={{ cursor: 'pointer', color: '#9aa4b2' }}>{p.plants_10km.length} plant{p.plants_10km.length > 1 ? 's' : ''} within 10 km</summary>
       <table style={{ width: '100%', fontSize: 11, marginTop: 4 }}>
-        <thead><tr style={{ color: '#9aa4b2', textAlign: 'left' }}><th>Plant</th><th>Fuel</th><th>km</th><th>MW</th><th>Planned</th></tr></thead>
-        <tbody>{p.plants_10km.map((x: any) => (<tr key={x.id}><td>{x.name}</td><td>{FUEL_LABEL(x.fuel)}</td><td>{x.km}</td><td>{fmt(x.operating_mw)}</td><td>{x.planned_mw ? fmt(x.planned_mw) : '—'}</td></tr>))}</tbody>
+        <thead><tr style={{ color: '#9aa4b2', textAlign: 'left' }}><th>Plant</th><th>Fuel</th><th>km</th><th>MW</th><th>Online</th><th>Planned</th></tr></thead>
+        <tbody>{p.plants_10km.map((x: any) => (<tr key={x.id}><td>{x.name}</td><td>{FUEL_LABEL(x.fuel)}</td><td>{x.km}</td><td>{fmt(x.operating_mw)}</td>
+          <td>{x.first_year ? (x.last_year && x.last_year !== x.first_year ? `${x.first_year}–${x.last_year}` : x.first_year) : '—'}</td><td>{x.planned_mw ? fmt(x.planned_mw) : '—'}</td></tr>))}</tbody>
       </table></details>)}
     {p.planned?.length > 0 && (<details style={{ fontSize: 12, marginTop: 4 }}>
       <summary style={{ cursor: 'pointer', color: '#9aa4b2' }}>Planned generators within 50 km</summary>
@@ -253,7 +262,8 @@ function PowerNearby({ p }: { p: any }) {
       </table></details>)}
     <p style={{ fontSize: 10, color: '#6b7280', marginTop: 4 }}>
       US Energy Information Administration, EIA-860M ({p.file?.replace(/_generator(\d{4})\.xlsx$/, ' $1').replace(/^./, (c: string) => c.toUpperCase())}): generators of 1 MW or more.
-      Distance from the campus point; nearby is not proof a plant serves the campus. On-site turbines that aren't registered with EIA don't appear.
+      Distance from the campus point. A large campus draws from the regional grid, so generation nearby is context, not its supply;
+      adjacent plants mostly predate the campus. "Possibly built for the campus" is a timing and name match, not a contract. On-site turbines that aren't registered with EIA don't appear.
     </p>
   </>);
 }
