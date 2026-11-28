@@ -525,6 +525,11 @@ async def refresh(force: bool = False) -> None:
                 await power.refresh()
             except Exception as e:  # noqa: BLE001
                 log.warning("power refresh failed (%s: %s); keeping last cache", type(e).__name__, e)
+            from . import companies
+            try:
+                await companies.refresh(force=force)
+            except Exception as e:  # noqa: BLE001
+                log.warning("wikidata companies refresh failed (%s: %s); keeping last cache", type(e).__name__, e)
             await _fetch_osm(c)
             _load()
 
