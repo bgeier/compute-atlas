@@ -124,6 +124,9 @@ def _clip(s: str, n: int = 240) -> str:
     return s if len(s) <= n else s[: n - 1].rstrip() + "…"
 
 
+NO2_EXCESS_PCT = 10     # a new NO2 year is news only above this campus-over-ring excess
+
+
 def _first_link(t: dict) -> str | None:
     """The first link's URL, whether links are {url|href: ...} objects or plain strings."""
     for x in t.get("links") or []:
@@ -297,7 +300,10 @@ def diff_surroundings(sid: str, name: str, do: dict, dn: dict) -> list[dict]:
                                {k: f.get(k) for k in ("name", "city", "km", "flag", "class", "status")}))
     yo = {y.get("year") for y in ((so.get("no2") or {}).get("years") or [])}
     for y in (sn.get("no2") or {}).get("years") or []:
-        if y.get("year") not in yo:
+        # A campus's first NO2 fetch is a backfill, not news. After that, a new year counts only
+        # when the campus stands out from its ring: a small excess is roads and industry, a big one
+        # points to a local source such as on-site turbines.
+        if yo and y.get("year") not in yo and (y.get("excess_pct") or 0) >= NO2_EXCESS_PCT:
             items.append(_item("no2_year", sid, name, None, {"year": y.get("year"), "excess_pct": y.get("excess_pct")},
                                date=str(y.get("year"))))
     return items
