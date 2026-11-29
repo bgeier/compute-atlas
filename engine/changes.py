@@ -7,6 +7,7 @@ Compares this export (`engine/export.py`'s output) with the last published one, 
 run to `changes.json` (the history is carried over from the old export, keeping the last 104
 runs), writes `changes.xml` (RSS 2.0, one item per run) into the new export, and prints the run as
 Markdown on stdout. A run with nothing to report says "No changes since <date>" and is still kept.
+The first run (no previous export) is a baseline: `"baseline": true`, totals and no items.
 
 Standard library only, so the refresh workflow can run it without installing the engine.
 
@@ -124,8 +125,12 @@ def _clip(s: str, n: int = 240) -> str:
 
 
 def _first_link(t: dict) -> str | None:
-    links = t.get("links") or []
-    return links[0].get("url") if links else None
+    """The first link's URL, whether links are {url|href: ...} objects or plain strings."""
+    for x in t.get("links") or []:
+        url = x if isinstance(x, str) else (x.get("url") or x.get("href")) if isinstance(x, dict) else None
+        if url:
+            return url
+    return None
 
 
 def _first_source(d: dict) -> str | None:
@@ -387,16 +392,29 @@ def merged_prs(since_ref: str) -> list[dict] | None:
 # ── A run ─────────────────────────────────────────────────────────────────────
 
 def build_run(old: Export, new: Export, since_ref: str | None = None) -> dict:
+    t_old, t_new = totals(old), totals(new)
+    date = new.date or time.strftime("%Y-%m-%d", time.gmtime())
+    if not old.campuses:
+        # First publish: nothing to compare against, so every campus would read as "new". Record a
+        # baseline with the totals instead; later runs list what changed against it.
+        return {"date": date, "since": None, "baseline": True, "items": [],
+                "totals": {**t_new, "change": {k: 0 for k in t_new}}}
     items = diff_campuses(old, new) + diff_scalers(old, new)
     if since_ref:
         items += merged_prs(since_ref) or []
-    t_old, t_new = totals(old), totals(new)
-    return {"date": new.date or time.strftime("%Y-%m-%d", time.gmtime()), "since": old.date,
+    return {"date": date, "since": old.date,
             "items": items, "totals": {**t_new, "change": {k: round(t_new[k] - t_old[k], 2) for k in t_new}}}
 
 
+def _as_baseline(r: dict) -> dict:
+    """A run with no previous export (since: null) is a baseline, even if it predates the flag."""
+    if r.get("since") is None and not r.get("baseline"):
+        return {**r, "baseline": True, "items": [it for it in r.get("items") or [] if it.get("kind") == "view"]}
+    return r
+
+
 def history(old: Export, run: dict) -> dict:
-    runs = [r for r in (old.history.get("runs") or []) if r.get("date") != run["date"]]
+    runs = [_as_baseline(r) for r in (old.history.get("runs") or []) if r.get("date") != run["date"]]
     runs.append(run)
     return {"updated": run["date"], "runs": runs[-KEEP_RUNS:]}
 
@@ -504,6 +522,9 @@ def markdown(run: dict) -> str:
            f"{t['operational_gw']:.2f} GW operational ({sign(ch.get('operational_gw', 0), '{:.2f}')}), "
            f"{t['h100e'] / 1e6:.2f}M H100e ({sign(ch.get('h100e', 0) / 1e6, '{:.2f}')}M)")
     out = [f"## Compute atlas changes, {run['date']}", ""]
+    if run.get("baseline"):
+        return "\n".join(out + [f"First publish: {t['campuses']} campuses, {t['operational_gw']:.2f} GW operational, "
+                                 f"{t['h100e'] / 1e6:.2f}M H100e. Later runs list what changed against this one.", ""]) + "\n"
     data_items = [it for it in run["items"] if it["kind"] != "view"]
     if not data_items:
         out += [f"No changes since {run.get('since') or 'the last run'}.", ""]
@@ -530,7 +551,9 @@ def rss(hist: dict, site_url: str = SITE_URL) -> bytes:
     for r in runs:
         it = ET.SubElement(ch, "item")
         n = len([x for x in r.get("items") or [] if x["kind"] != "view"])
-        ET.SubElement(it, "title").text = f"Changes {r['date']}: " + (f"{n} change{'s' * (n != 1)}" if n else "no changes")
+        ET.SubElement(it, "title").text = (f"First publish {r['date']}: {(r.get('totals') or {}).get('campuses', '?')} campuses"
+                                           if r.get("baseline") else
+                                           f"Changes {r['date']}: " + (f"{n} change{'s' * (n != 1)}" if n else "no changes"))
         ET.SubElement(it, "link").text = site_url
         ET.SubElement(it, "guid", isPermaLink="false").text = f"compute-atlas-changes-{r['date']}"
         ET.SubElement(it, "pubDate").text = _rfc822(r["date"])
