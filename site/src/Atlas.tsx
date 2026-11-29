@@ -18,6 +18,31 @@ const sitePath = (id: string) => {
   return `sites/${encodeURIComponent(id.slice(0, i))}/${encodeURIComponent(id.slice(i + 1).replaceAll('/', '_'))}.json`;
 };
 const DOSSIER_PREFIXES = ['epoch:', 'planned:'];
+const BASE = import.meta.env.BASE_URL;
+const hasPage = (id: string) => DOSSIER_PREFIXES.some((x) => id.startsWith(x));
+/**
+ * A campus's URL. Epoch and pipeline campuses have a prerendered page (scripts/prerender.mjs, same
+ * rule): 'epoch:colossus-2' -> <base>site/epoch/colossus-2/. Other sites use <base>?site=<id>.
+ */
+const campusPath = (id: string) => {
+  const i = id.indexOf(':');
+  return hasPage(id)
+    ? `${BASE}site/${encodeURIComponent(id.slice(0, i))}/${encodeURIComponent(id.slice(i + 1).replaceAll('/', '_'))}/`
+    : `${BASE}?site=${encodeURIComponent(id)}`;
+};
+/** The site the URL names: a campus path, or ?site=epoch:slug (epoch/slug works too). */
+function urlSite(): string | null {
+  const q = new URLSearchParams(location.search).get('site');
+  if (q) return q.includes(':') ? q : q.replace('/', ':');
+  if (!location.pathname.startsWith(`${BASE}site/`)) return null;
+  const m = location.pathname.slice(BASE.length + 5).match(/^([^/]+)\/([^/]+)\/?$/);
+  try { return m ? `${decodeURIComponent(m[1])}:${decodeURIComponent(m[2])}` : null; } catch { return null; }
+}
+/** Same wording as the prerendered pages' titles. */
+const pageTitle = (p: any) => {
+  const mw = p.power_mw > 0 ? `${Math.round(p.power_mw).toLocaleString('en-US')} MW${p.source === 'pipeline' ? ' announced' : ''}, ` : '';
+  return `${p.name}: ${mw}${p.status || 'status unknown'} · Compute Atlas`;
+};
 const BASEMAP = 'https://tiles.openfreemap.org/styles/dark';
 
 const SOURCES = [
@@ -663,7 +688,9 @@ export default function Atlas() {
   const map = useRef<any>(null);
   const [features, setFeatures] = useState<Feature[]>([]);
   const [on, setOn] = useState<Record<string, boolean>>({ epoch: true, osm: true, peeringdb: false, pipeline: true });
-  const [sel, setSel] = useState<string | null>(null);
+  // The open site, from the URL on first load (a campus page or ?site=), and its URL from then on.
+  const [sel, setSel] = useState<string | null>(() => urlSite());
+  const [flyReq, setFlyReq] = useState<string | null>(sel);   // fly there once the map and data are ready
   const [q, setQ] = useState('');
   const [status, setStatus] = useState<any>(null);
   const [loadErr, setLoadErr] = useState('');
@@ -861,6 +888,27 @@ export default function Atlas() {
     map.current?.flyTo({ center: f.geometry.coordinates, zoom: 13 });
     setSel(f.properties.id); setQ('');
   };
+  // A campus found from its URL: by id, or by path (a '/' in a slug becomes '_' in the URL).
+  const find = (id: string) => byId.get(id) || features.find((f) => campusPath(f.properties.id) === campusPath(id));
+  useEffect(() => {
+    if (!flyReq || !ready || !features.length) return;
+    const f = find(flyReq);
+    if (f) map.current?.flyTo({ center: f.geometry.coordinates, zoom: 13 });
+    setFlyReq(null);
+  }, [flyReq, ready, features]);
+  // Selecting a site pushes its URL; back and forward reopen (and fly to) what the URL names.
+  useEffect(() => {
+    if (sel !== urlSite()) history.pushState(null, '', sel ? campusPath(sel) : BASE);
+  }, [sel]);
+  useEffect(() => {
+    const onPop = () => { const id = urlSite(); setSel(id); setFlyReq(id); };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+  const selFeature = sel ? find(sel) : undefined;
+  useEffect(() => {
+    if (features.length) document.title = selFeature ? pageTitle(selFeature.properties) : 'Compute Atlas';
+  }, [selFeature, features.length]);
   const exported = status?.exported_at ? new Date(status.exported_at) : null;
 
   return (
@@ -973,7 +1021,7 @@ export default function Atlas() {
         </div>
         </div>
       </div>
-      {sel && <Dossier id={sel} feature={byId.get(sel)} onClose={() => setSel(null)} />}
+      {sel && <Dossier id={sel} feature={selFeature} onClose={() => setSel(null)} />}
       {growth && <GrowthPanel onClose={() => setGrowth(false)} />}
     </main>
   );
