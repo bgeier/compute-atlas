@@ -6,6 +6,22 @@
     <meta name="color-scheme" content="dark" />
     <meta name="description" content="Compute Atlas: every known AI data center on one map, with a dossier per campus and how fast the scalers build." />
     <title>Compute Atlas</title>
+    <!-- vite.config.ts fills in the site URL; campus pages get their own tags from scripts/prerender.mjs. -->
+    <link rel="canonical" href="__ATLAS_SITE_URL__" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Compute Atlas" />
+    <meta property="og:title" content="Compute Atlas: every known AI data center on one map" />
+    <meta property="og:description" content="Every known AI data center on one map, with a dossier per campus and how fast the scalers build." />
+    <meta property="og:url" content="__ATLAS_SITE_URL__" />
+    <meta property="og:image" content="__ATLAS_SITE_URL__og/default.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Compute Atlas: a globe with the AI campuses it tracks" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Compute Atlas: every known AI data center on one map" />
+    <meta name="twitter:description" content="Every known AI data center on one map, with a dossier per campus and how fast the scalers build." />
+    <meta name="twitter:image" content="__ATLAS_SITE_URL__og/default.png" />
+    <link rel="alternate" type="application/rss+xml" title="Compute Atlas: what changed" href="__ATLAS_SITE_URL__data/changes.xml" />
   </head>
   <body>
     <div id="root"></div>
