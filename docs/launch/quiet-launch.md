@@ -28,7 +28,7 @@ project address in the form's email field.
 > - links to your calculation sheets and sources.
 >
 > Around that it adds public context of its own, labelled as ours: EIA power plants nearby, WRI
-> water stress, EPA air permits and Sentinel-5P NO₂, plus a page comparing the companies' power
+> water stress and EPA air permits, plus a page comparing the companies' power
 > online at your campuses with their capex and debt from SEC filings. A weekly job refreshes the
 > data and publishes a change log.
 >
@@ -59,32 +59,92 @@ Notes for the owner: also tracked in #38. Log the reply (or two weeks with no re
 
 ## 2. Note to reviewers
 
-Send to 10–20 people across AI compute, energy and grid, and finance (credit and equity analysts).
-Each one gets their own email, not a group list. Pick the line that fits each reader.
+Send to 10–20 people across AI compute, energy and grid, and finance (credit and equity analysts),
+one email each, not a group list. Pick the version for the reader, change the greeting, and add a
+line on why you're asking them in particular. Each points them at one page they can check in ten
+minutes. Send from the address you want corrections to come back to.
 
-**Subject:** Can you find what's wrong with this? (AI data center map, before launch)
+### 2a. AI compute people
+
+**Subject:** Can you find what's wrong with this? AI campus map, before launch
 
 > Hi `<name>`,
 >
-> Before I launch this publicly, I'm asking a few people who know `<AI compute / the grid / the
-> hyperscalers' balance sheets>` to look for mistakes:
+> Before I launch this publicly, I'm asking a few people who follow AI compute closely to look for
+> mistakes: https://bgeier.github.io/compute-atlas/
 >
-> https://bgeier.github.io/compute-atlas/
+> It maps the ~100 frontier AI campuses Epoch AI tracks, plus ~4,800 data centers from
+> OpenStreetMap. Each campus has a page with Epoch's construction timeline, each entry marked
+> cited, inferred (**) or observed from imagery (†), plus our own context: owner and user links rated
+> by evidence, power plants nearby and air permits.
 >
-> It maps the AI campuses Epoch AI tracks, plus OpenStreetMap data centers. Each campus page shows
-> Epoch's timeline and its context: power plants nearby, water stress and air permits. A separate
-> page compares power coming online with capex and debt from SEC filings.
+> A good place to start is Colossus 2: https://bgeier.github.io/compute-atlas/site/epoch/colossus-2/. Or OpenAI Stargate Abilene:
+> https://bgeier.github.io/compute-atlas/site/epoch/openai-stargate-abilene/. Or any campus you know well.
 >
-> I'm not after praise. What I need is the things you'd correct: a wrong number, a claim stronger
-> than its source, a plant or permit that has nothing to do with the campus, a label that
-> misleads, or a missing caveat. Ten minutes on a campus you know well helps most. `<Suggest one:
-> e.g. New Carlisle for a grid person, the scalers page for an analyst.>`
+> I'm not after praise. What helps most is what you'd correct: a wrong number, an owner or user
+> claim stronger than its source, a status that's out of date, a label that misleads, or a missing
+> caveat.
 >
-> Reply here, or open an issue at https://github.com/bgeier/compute-atlas/issues. I'll credit you in
-> the change log unless you'd rather I didn't.
+> Reply here, or use "Send a correction" at the bottom of the map. I'll credit you in the change
+> log unless you'd rather I didn't.
 >
 > Thanks,
-> `<owner name>`
+> Brian
+
+### 2b. Energy and grid people
+
+**Subject:** Can you check the power data on this AI data center map? Before launch
+
+> Hi `<name>`,
+>
+> Before I launch this publicly, I'm asking a few people who know the grid to look for mistakes:
+> https://bgeier.github.io/compute-atlas/
+>
+> For each US AI campus it lists EIA-860M generation within 10 and 50 km by fuel, the plants next
+> to the campus and when they came online, planned capacity, and candidate utilities with their
+> commercial and industrial prices (EIA-861). It labels a plant "possibly built for the campus"
+> only when its name or timing points that way, and says that's not proof of a contract.
+>
+> The page I'd most like checked is Anthropic-Amazon New Carlisle, Indiana:
+> https://bgeier.github.io/compute-atlas/site/epoch/anthropic-amazon-new-carlisle/. Its candidate utilities include NIPSCO and Indiana
+> Michigan Power, which sit in different markets (MISO and PJM), and the 780 MW St Joseph Energy
+> Center 2.3 km away came online in 2018, before the campus. Is that framed right? You can also turn on
+> the "Power plants" layer on the map.
+>
+> I'm not after praise. What helps most is what you'd correct: a plant that has nothing to do with
+> the campus, a utility or market that's wrong, a missing interconnection or supply story, or a
+> caveat I should add. How it all works: https://bgeier.github.io/compute-atlas/methodology/
+>
+> Reply here, or use "Send a correction" at the bottom of the map. I'll credit you in the change
+> log unless you'd rather I didn't.
+>
+> Thanks,
+> Brian
+
+### 2c. Credit and equity analysts
+
+**Subject:** Can you poke holes in this? AI capex vs power online, before launch
+
+> Hi `<name>`,
+>
+> Before I launch this publicly, I'm asking a few people who follow the hyperscalers' and
+> neoclouds' financials to look for mistakes: https://bgeier.github.io/compute-atlas/
+>
+> Besides the campus map, there's a panel ("Scaler growth vs borrowing", linked from the map's side panel)
+> comparing each company's power online at the frontier campuses Epoch tracks with its capex,
+> operating cash flow and debt from SEC filings, quarter by quarter, for Microsoft, Alphabet,
+> Amazon, Meta, Oracle, CoreWeave and SpaceX/xAI.
+>
+> Its big caveat is that it counts only the campuses Epoch tracks, not whole fleets, so MW per
+> dollar of capex penalises whoever builds most elsewhere. Is that caveat clear enough, and are the
+> metrics the ones you'd use? Any figure that doesn't match the filings is exactly what I want to
+> hear about.
+>
+> Reply here, or use "Send a correction" at the bottom of the map. I'll credit you in the change
+> log unless you'd rather I didn't. Not investment advice, of course.
+>
+> Thanks,
+> Brian
 
 Reviewer tracker (fill in; keep personal details out of the repo if it's public):
 
