@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="How the Compute Atlas is built: where each layer comes from, how often it refreshes, how claims are marked, and what the map misses.">
+<title>Compute Atlas methodology</title>
+<style>
+  :root { --bg: #0b0d12; --panel: #151924; --line: #262b36; --ink: #e5e7eb; --muted: #9aa4b2; --link: #4fb3ff; --mark: #f5b83d; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 16px; line-height: 1.6; }
+  main { max-width: 720px; margin: 0 auto; padding: 24px 16px 48px; }
+  a { color: var(--link); }
+  nav { font-size: 14px; color: var(--muted); }
+  h1 { font-size: 28px; line-height: 1.25; margin: 16px 0 8px; }
+  h2 { font-size: 20px; margin: 36px 0 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+  p, li { color: var(--ink); }
+  .lede, .muted { color: var(--muted); }
+  ul { padding-left: 20px; }
+  li { margin: 4px 0; }
+  .mark { color: var(--mark); font-weight: 600; }
+  code { font-size: 14px; background: var(--panel); padding: 1px 4px; border-radius: 4px; }
+  .table { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; }
+  footer { margin-top: 40px; font-size: 14px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+<nav><a href="../">&larr; Back to the map</a> &middot; <a href="../data/NOTICE.md">Data licenses</a></nav>
+
+<h1>How the Compute Atlas is built</h1>
+<p class="lede">Where each layer comes from, how often it refreshes, how claims are marked, and what the map
+leaves out.</p>
+
+<h2>What's on the map</h2>
+<div class="table"><table>
+<thead><tr><th>Layer</th><th>Source</th><th>Refresh</th></tr></thead>
+<tbody>
+<tr><td>AI campuses</td><td>Epoch AI "AI data centers" (CC-BY 4.0): campuses, owners, users, timelines, power,
+  chips. Points come from Epoch's map page; a campus missing there is geocoded from its address with Nominatim.</td><td>Weekly</td></tr>
+<tr><td>Other data centers</td><td>OpenStreetMap via Overpass (ODbL), queried region by region.</td><td>Weekly</td></tr>
+<tr><td>Pipeline not in Epoch</td><td>Projects we research by hand (<code>engine/data/planned.json</code>), each with its stage and sources.</td><td>Reviewed weekly; stage re-checked every 60 days</td></tr>
+<tr><td>Owner and user links</td><td>Epoch's owners and users, plus our hand-researched reported users; headquarters and parents from Wikidata.</td><td>Weekly</td></tr>
+<tr><td>Power plants</td><td>EIA-860M generator inventory (US).</td><td>Monthly</td></tr>
+<tr><td>Utilities</td><td>EIA-861 (US), with counties from the FCC Census Area API.</td><td>Checked monthly; EIA publishes a new year each autumn</td></tr>
+<tr><td>Water</td><td>WRI Aqueduct 4.0 (CC-BY 4.0).</td><td>Once per location; rerun on a new Aqueduct version</td></tr>
+<tr><td>Air permits</td><td>EPA ECHO (US).</td><td>Weekly</td></tr>
+<tr><td>NO&#8322;</td><td>NASA HAQAST TROPOMI annual NO&#8322; (continental US).</td><td>Yearly product, picked up when it lands</td></tr>
+<tr><td>Company money</td><td>SEC EDGAR company facts.</td><td>Weekly; daily in the filing seasons</td></tr>
+</tbody></table></div>
+<p>A scheduled job refreshes everything on Mondays at 06:00 UTC, and SEC data daily in the four filing seasons.
+If a source fails, its last good copy is kept, so a flaky source never empties the map. The public build leaves
+out PeeringDB (its terms forbid passing its data on in bulk), share prices, and third-party satellite imagery
+(EOX and Esri); the basemap is OpenFreeMap. Yearly imagery from our own Sentinel-2 chips is planned.</p>
+
+<h2>How timeline entries are marked</h2>
+<p>Each campus timeline comes from Epoch. We mark each entry by how it is supported, from its own text:</p>
+<ul>
+<li><b>Unmarked (cited):</b> the entry links sources and states what they say.</li>
+<li><span class="mark">**</span> <b>Inferred:</b> Epoch's own judgment from several signals. We mark an entry
+  this way when its text uses words like "based on", "estimated", "likely", "suggests" or "appears to". Any links
+  are what the judgment rests on.</li>
+<li><span class="mark">&dagger;</span> <b>Observed:</b> no source linked; Epoch's own observation, usually from
+  satellite imagery on that date.</li>
+<li><i>Italic</i> <b>projected:</b> the entry is dated after today.</li>
+</ul>
+<p>The marks come from a word list, so they can be wrong; we spot-check them each quarter.</p>
+
+<h2>Owner and user links</h2>
+<p>Lines join each campus to the headquarters of its owners and users. Each line has a strength, drawn as its
+dash style:</p>
+<ul>
+<li><b>Strong:</b> Epoch rates it "confident", or the operator, the user or an official filing confirms it.</li>
+<li><b>Medium:</b> Epoch rates it "likely", or press or a tracker reports it without confirmation.</li>
+<li><b>Weak:</b> Epoch rates it "speculative" or doesn't rate it, or it is our own inference.</li>
+</ul>
+<p>Users Epoch doesn't list are researched by hand (<code>engine/data/reported_users.json</code>). Each entry
+names its evidence, a short note on what the sources say (including denials), the pages read, and the date it was
+checked. <b>Reported</b> means press or a tracker named the user and nobody confirmed it. <b>Disputed</b> means a
+party involved has denied it; the denial is quoted in the note. Entries are re-checked every 90 days.</p>
+<p>Parent lines are strong when Wikidata lists a parent organization, and medium when it lists only an owner
+(often a shareholder) or we set the parent by hand.</p>
+
+<h2>Power nearby</h2>
+<p>For each US campus we list generation within 10 km and 50 km by fuel, and what is planned, from EIA-860M (every
+US generator of 1 MW or more). Plants within 3 km are <b>adjacent</b>.</p>
+<p>A plant is <b>possibly built for the campus</b> only when it is named for the campus's companies, or it is
+adjacent and either some of its capacity came online from the year before the campus's first timeline entry
+(usually land clearing) or it has planned capacity.</p>
+<p><b>Nearby is not a contract.</b> Most adjacent plants predate the campus and sell into the regional grid.
+Even "possibly built for the campus" is a match in timing and place, not proof of who buys the power.</p>
+
+<h2>Utility</h2>
+<p>We find each US campus's county, then list every utility EIA-861 says serves that county, ranked by
+industrial sales, with its average commercial and industrial price and the state average. These are candidates:
+a county often has an investor-owned utility, co-ops and municipal systems side by side, and county data can't
+say which one supplies the campus. A campus this size usually has a special contract, so the averages are
+context, not its rate.</p>
+
+<h2>Surroundings</h2>
+<ul>
+<li><b>Water:</b> WRI Aqueduct 4.0 baseline water stress, depletion and drought risk of the river basin. This is
+  the basin's stress, not the campus's water use.</li>
+<li><b>Air:</b> EPA ECHO air-permitted facilities within 3 miles of each US campus, flagging data centers and
+  power plants (on-site turbines are often permitted under the campus's name).</li>
+<li><b>NO&#8322;:</b> the yearly mean within about 3 km of the campus against a 15&ndash;30 km ring around it, so
+  regional trends cancel. A rising excess can point to a local source such as on-site turbines, but roads and
+  industry count too; it can't show that a campus caused anything.</li>
+</ul>
+
+<h2>The company scorecard</h2>
+<p>The scorecard compares the largest builders on three families of metrics:</p>
+<ul>
+<li><b>Build:</b> MW added over the last four quarters, and MW due in the next four (Epoch).</li>
+<li><b>Funding strain:</b> new debt and leases as a share of capex, debt and leases over operating cash flow,
+  and interest as a share of operating cash flow (SEC filings).</li>
+<li><b>Siting risk:</b> share of MW in basins of high water stress.</li>
+</ul>
+<p>Each metric ranks the companies that report it; a family's score is the geometric mean of its ranks, and the
+overall score is the geometric mean of the families, so each family counts equally. Ranks keep one outlier from
+swamping the rest.</p>
+<p>Some figures are shown as context and not scored: MW per $10B of capex (Epoch tracks about 100 frontier
+campuses, not whole fleets) and the NO&#8322; change. Limits: build figures cover only Epoch-tracked campuses;
+only SEC filers have money figures; and off-balance-sheet financing such as joint ventures and special-purpose
+vehicles isn't in them.</p>
+
+<h2>Duplicates</h2>
+<p>OpenStreetMap often maps a campus building by building, so the same capacity could appear as an Epoch campus
+plus several OSM dots. An OSM site is folded into an Epoch campus when it lies within 1.5 km and its name or
+operator shares a company with the campus, or when it has no name or operator and lies within 1 km. Distance
+alone isn't enough: a site naming another company is a neighbor, never a part. An OSM point with the same name as
+a mapped building within 100 m is treated as one building mapped twice. We spot-check 20 campuses a quarter.</p>
+
+<h2>Checks and the change log</h2>
+<p>Before a new export goes live, it is checked against the last published one: the files and fields the map
+reads must be present; row counts per source must not drop by more than 10%; no campus may move more than 5 km
+or disappear; and company debt, capex and cash flow must not jump more than 50% in a quarter. A failure blocks
+the publish and the last good data stays up, unless a reviewed exception covers it.</p>
+<p>Each run writes a change log: new, moved and removed campuses, status changes (with the entry behind them),
+new timeline entries and estimates, link and evidence changes, new air permits, company figures, and scorecard
+ranks and method. It is published as
+<a href="../data/changes.json">changes.json</a> and an <a href="../data/changes.xml">RSS feed</a>.</p>
+
+<h2>What the map misses</h2>
+<ul>
+<li><b>Outside the US:</b> most Epoch campuses are in the US; India, Japan, Korea, Saudi Arabia, Brazil and most
+  of Europe have none or one.</li>
+<li><b>The pipeline:</b> announced and early-stage projects appear only where we've researched them.
+  Cancellations, pauses and dropped leases aren't recorded systematically.</li>
+<li><b>The rest of the cloud:</b> existing hyperscale, colocation and enterprise sites come only from
+  OpenStreetMap, tagged unevenly, and few carry a power figure.</li>
+<li><b>Power:</b> no interconnection queues or electricity prices paid; nearby plants outside the US aren't
+  covered.</li>
+<li><b>Environment:</b> water is basin stress, not use; air permits and NO&#8322; are US only; there are no
+  carbon estimates.</li>
+<li><b>Money:</b> companies that don't file with the SEC (ByteDance, Alibaba, Tencent, Huawei, G42, DayOne) have no capex or debt here,
+  and OpenAI and Anthropic have no funding-strain score.</li>
+<li><b>Users:</b> most attribution rests on press reports; capacity in H100-equivalents is Epoch's estimate and
+  assumes GPU-filled halls.</li>
+<li><b>Not mapped:</b> chip supply chains, fiber and subsea cables, and local impact (jobs, tax abatements,
+  opposition, lawsuits).</li>
+</ul>
+
+<h2>Analytics</h2>
+<p>If analytics are on, they are cookieless page counts (GoatCounter); no cookies, no personal data.</p>
+
+<h2>Corrections</h2>
+<p>Something wrong or out of date? <a href="https://github.com/bgeier/compute-atlas/issues/new">Open an issue</a>
+with a better source. Hand-researched entries change only through a reviewed pull request.</p>
+<p><b>Not investment advice.</b> Nothing here is a recommendation to buy or sell anything.</p>
+
+<footer><a href="../">&larr; Back to the map</a> &middot; <a href="../data/NOTICE.md">Data licenses</a> &middot;
+<a href="https://github.com/bgeier/compute-atlas">Source code</a></footer>
+</main>
+</body>
+</html>
