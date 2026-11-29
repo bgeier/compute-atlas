@@ -14,10 +14,15 @@
     "react-dom": "19.2.9"
   },
   "devDependencies": {
+    "@resvg/resvg-js": "2.6.2",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.7",
     "@vitejs/plugin-react": "6.2.1",
+    "d3-geo": "3.1.1",
+    "dejavu-fonts-ttf": "2.37.3",
+    "topojson-client": "3.1.0",
     "typescript": "5.9.3",
-    "vite": "8.3.8"
+    "vite": "8.3.8",
+    "world-atlas": "2.0.2"
   }
 }

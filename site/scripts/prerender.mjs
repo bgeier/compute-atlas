@@ -5,6 +5,7 @@
 //                                          HTML inside #root (the app replaces them when it starts)
 //   dist/sitemap.xml, dist/robots.txt
 //   dist/404.html                          the app, so a deep link without a page still opens
+//   dist/og/default.png, dist/og/<source>/<slug>.png   link preview images (scripts/cards.mjs, #44)
 //
 // <source> is the id's prefix ('epoch:x' -> site/epoch/x/, 'planned:y' -> site/planned/y/), the
 // rule campusPath in src/Atlas.tsx follows. Reads the data vite copied into dist/data/.
@@ -12,6 +13,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { renderCards } from './cards.mjs';
 
 const DIST = join(dirname(fileURLToPath(import.meta.url)), '..', 'dist');
 const slash = (s) => (s.endsWith('/') ? s : s + '/');
@@ -138,14 +140,15 @@ async function main() {
   if (!sites.length) console.warn('prerender: no dist/data/campuses.json; writing no campus pages');
   const status = readJSON(join(DIST, 'data', 'status.json'));
   const lastmod = (status?.exported_at || new Date().toISOString()).slice(0, 10);
-  const images = {};
+  const images = renderCards(DIST, sites, (s) => { const { dir, slug } = parts(s.id); return `og/${dir}/${slug}.png`; }, SITE_URL);
+  const imageUrl = (rel) => SITE_URL + rel.split('/').map(encodeURIComponent).join('/');
 
   for (const s of sites) {
     const desc = description(s);
     const url = SITE_URL + pagePath(s.id);
     const { dir, slug } = parts(s.id);
-    const html = withRoot(withHead(template, headTags({ title: title(s), desc, url, image: images[s.id] ?? images.default,
-      imageAlt: `${s.name}: preview card` })), factsHtml(s, desc));
+    const html = withRoot(withHead(template, headTags({ title: title(s), desc, url, image: imageUrl(images[s.id] ?? images.default),
+      imageAlt: `${s.name}: power, status, owner and location` })), factsHtml(s, desc));
     mkdirSync(join(DIST, 'site', dir, slug), { recursive: true });
     writeFileSync(join(DIST, 'site', dir, slug, 'index.html'), html);
   }
