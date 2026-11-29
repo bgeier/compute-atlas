@@ -1024,8 +1024,12 @@ export default function Atlas() {
     setFlyReq(null);
   }, [flyReq, ready, features]);
   // Selecting a site pushes its URL; back and forward reopen (and fly to) what the URL names.
+  // With analytics on (ATLAS_GOATCOUNTER, issue #47), a campus opened in the app counts as a view of
+  // its page; the page a visitor lands on is counted by GoatCounter's script itself.
   useEffect(() => {
-    if (sel !== urlSite()) history.pushState(null, '', sel ? campusPath(sel) : BASE);
+    if (sel === urlSite()) return;
+    history.pushState(null, '', sel ? campusPath(sel) : BASE);
+    if (sel) (window as any).goatcounter?.count?.({ path: campusPath(sel) });
   }, [sel]);
   useEffect(() => {
     const onPop = () => { const id = urlSite(); setSel(id); setFlyReq(id); };

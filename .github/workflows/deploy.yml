@@ -76,6 +76,8 @@ jobs:
           ATLAS_BASE: /compute-atlas/
           # The public URL of ATLAS_BASE: canonical links, og:url and og:image, the sitemap.
           ATLAS_SITE_URL: ${{ vars.ATLAS_SITE_URL || 'https://bgeier.github.io/compute-atlas/' }}
+          # A GoatCounter site code turns on cookieless analytics (README, "Analytics"); unset, none.
+          ATLAS_GOATCOUNTER: ${{ vars.ATLAS_GOATCOUNTER }}
         # vite build, then scripts/prerender.mjs: a page per campus, sitemap.xml, robots.txt, 404.html.
         run: npm run build
 

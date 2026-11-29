@@ -52,6 +52,19 @@ Monday, plus SEC filings daily during filing seasons:
 Anything that goes wrong opens an issue labelled `refresh`. Which inputs update by API and which by
 hand, and how often, is in [docs/SPIKE-data-sources.md](docs/SPIKE-data-sources.md).
 
+## Analytics
+
+The site counts visits with [GoatCounter](https://www.goatcounter.com): no cookies, no personal
+data, nothing stored in the browser, so there is no consent banner. It counts page views (the page
+a visitor lands on, and each campus opened in the map as a view of that campus's page) and where
+visitors came from, read from the referrer or from a `?ref=` tag on a link (for example
+`https://bgeier.github.io/compute-atlas/?ref=hn`).
+
+It is off by default. The deploy adds GoatCounter's script only when the repository variable
+`ATLAS_GOATCOUNTER` (Settings, Secrets and variables, Actions, Variables) is set to a GoatCounter
+site code, such as `computeatlas` for `computeatlas.goatcounter.com`. Forks and local builds count
+nothing.
+
 ## Run it locally
 
 **The static site** (what GitHub Pages serves). Run this inside the dev container:
