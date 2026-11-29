@@ -13,3 +13,6 @@ runs/*
 # Osiris checkout used by the dev container (cloned by .devcontainer/install-deps.sh)
 vendor/
 .devcontainer/.env
+
+# External comms drafts (outreach, pitches): kept locally, not in git.
+private/
