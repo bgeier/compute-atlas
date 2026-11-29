@@ -574,6 +574,130 @@ function Scorecard({ card }: { card: any }) {
   );
 }
 
+// ── "What moved": the change log (changes.json, engine/changes.py) ────────────
+// Grouped like the RSS feed's Markdown (SECTIONS in engine/changes.py).
+const CHANGE_SECTIONS: [string, string[]][] = [
+  ['Campuses', ['campus_new', 'campus_removed', 'campus_moved']],
+  ['Status', ['status']],
+  ['Timeline', ['timeline_new', 'timeline_past', 'estimate']],
+  ['Owners and users', ['link_new', 'link_removed', 'link_evidence', 'dispute']],
+  ['Surroundings', ['air_permit', 'no2_year']],
+  ['Scalers', ['scaler_quarter', 'scaler_figure', 'scorecard_rank']],
+  ['Methodology', ['method']],
+  ["What's new in the view", ['view']],
+];
+const FIELD_LABEL: Record<string, string> = { power_mw: 'MW', h100e: 'H100e', capex_usd_bn: 'capex', capex_bn: 'capex', debt_bn: 'debt', leases_bn: 'leases', interest_bn: 'interest' };
+const changeNum = (field: string, v: any) => {
+  if (v == null) return 'none';
+  const n = Number(v);
+  if (field === 'h100e') return Math.abs(n) >= 1e6 ? `${(n / 1e6).toFixed(2)}M` : Math.abs(n) >= 1e3 ? `${Math.round(n / 1e3)}k` : n.toFixed(0);
+  if (field.endsWith('_bn')) return `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}B`;
+  return n.toLocaleString('en-US', { maximumFractionDigits: 0 });
+};
+const dataItems = (run: any) => (run.items || []).filter((it: any) => it.kind !== 'view');
+/** The first publish: flagged `baseline` by the refresh, or (runs without the flag) a run with no export before it. */
+const isBaseline = (run: any) => run.baseline === true || (run.baseline == null && !run.since);
+const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
+
+/** One line for a run: "2 campuses went operational, 5 new timeline entries, 3 other changes". */
+function runSummary(run: any): string {
+  const items = dataItems(run);
+  if (isBaseline(run)) return `First publish: ${plural(items.filter((it: any) => it.kind === 'campus_new').length, 'campus', 'campuses')}`;
+  if (!items.length) return `No changes since ${run.since || 'the last run'}`;
+  const n = (f: (it: any) => boolean) => items.filter(f).length;
+  const parts: [number, string, string][] = [
+    [n((it) => it.kind === 'status' && it.after === 'operational'), 'campus went operational', 'campuses went operational'],
+    [n((it) => it.kind === 'status' && it.after !== 'operational'), 'other status change', 'other status changes'],
+    [n((it) => it.kind === 'campus_new'), 'new campus', 'new campuses'],
+    [n((it) => it.kind === 'timeline_new'), 'new timeline entry', 'new timeline entries'],
+    [n((it) => it.kind.startsWith('link_') || it.kind === 'dispute'), 'owner or user change', 'owner and user changes'],
+    [n((it) => it.kind === 'scaler_quarter'), 'new filing', 'new filings'],
+    [n((it) => it.kind === 'estimate'), 'revised estimate', 'revised estimates'],
+  ];
+  const shown = parts.filter((p) => p[0] > 0).slice(0, 3);
+  const rest = items.length - shown.reduce((a, p) => a + p[0], 0);
+  return [...shown.map(([k, one, many]) => plural(k, one, many)),
+          ...(rest > 0 ? [plural(rest, shown.length ? 'other change' : 'change', shown.length ? 'other changes' : 'changes')] : [])].join(', ');
+}
+const runWhen = (run: any) => (Date.now() - Date.parse(run.date) < 8 * 864e5 ? 'This week' : run.date);
+
+function ChangeLine({ it, open }: { it: any; open: (id: string) => void }) {
+  const a = it.before, b = it.after, f = it.field || '';
+  const label = FIELD_LABEL[f] || f;
+  // The campus name links to its page and opens it here; scalers and methods have no page.
+  const name = it.id && hasPage(it.id)
+    ? <a href={campusPath(it.id)} onClick={(e) => { e.preventDefault(); open(it.id); }} style={{ color: '#4fb3ff', fontWeight: 600 }}>{it.name}</a>
+    : <b>{it.name}</b>;
+  const src = it.source && /^https?:\/\//.test(it.source)
+    ? <> (<a href={it.source} target="_blank" rel="noopener noreferrer nofollow" style={{ color: '#9aa4b2' }}>source</a>)</> : null;
+  const clipped = (t: any) => (String(t).length > 220 ? String(t).slice(0, 219) + '…' : String(t));
+  const quote = (e: any) => (e?.text ? <>: {e.date} “<Linked text={clipped(e.text)} />”{MARK[e.basis] ? ` ${MARK[e.basis]}` : ''}</> : null);
+  switch (it.kind) {
+    case 'campus_new': return <>New: {name} ({[b?.operator, b?.country, b?.status].filter(Boolean).join(', ')}{b?.power_mw ? `, ${changeNum('power_mw', b.power_mw)} MW` : ''}){src}</>;
+    case 'campus_removed': return <>Removed: {name} (was {a?.status})</>;
+    case 'campus_moved': return <>Moved: {name}, {it.km} km</>;
+    case 'status': return <>{name}: {a} → <b>{b}</b>{quote(it.entry)}{src}</>;
+    case 'timeline_new': case 'timeline_past':
+      return <>{name}, {it.kind === 'timeline_new' ? 'new entry' : 'projected entry now past'}{b?.projected ? ' (projected)' : ''}{quote(b)}
+        {b?.power_mw ? `; ${changeNum('power_mw', b.power_mw)} MW` : ''}{src}</>;
+    case 'estimate': return <>{name} {label}{it.date ? ` (entry ${it.date})` : ''}: {changeNum(f, a)} → {changeNum(f, b)}</>;
+    case 'link_new': return <>{name}: new {b?.role} {b?.company} ({b?.evidence}){src}</>;
+    case 'link_removed': return <>{name}: {a?.role} {a?.company} removed</>;
+    case 'link_evidence': return <>{name}: {f} {it.company} evidence {a} → {b}</>;
+    case 'dispute': return <>{name}: {b?.role} {b?.company} is disputed{b?.note ? `: ${b.note}` : ''}{src}</>;
+    case 'air_permit': return <>{name}: new air permit nearby, {b?.name} ({b?.km} km{b?.flag ? `, ${b.flag}` : ''})</>;
+    case 'no2_year': return <>{name}: NO₂ for {b?.year}{b?.excess_pct != null ? `, ${b.excess_pct > 0 ? '+' : ''}${Number(b.excess_pct).toFixed(1)}% over background` : ''}</>;
+    case 'scaler_quarter': return <>{name} filed {b}{a ? ` (last ${a})` : ''}</>;
+    case 'scaler_figure': return <>{name} {it.date} {label}: {changeNum(f, a)} → {changeNum(f, b)}</>;
+    case 'scorecard_rank': return b == null ? <>{name} left the scorecard (was #{a})</> : <>{name} scorecard {a != null ? <>#{a} → <b>#{b}</b></> : <>enters at <b>#{b}</b></>}</>;
+    case 'method': return a == null ? <>Scorecard metric added: {b}</> : b == null ? <>Scorecard metric removed: {a}</> : <>Scorecard metric relabelled: {a} → {b}</>;
+    case 'view': return <>{it.source && /^https?:\/\//.test(it.source) ? <a href={it.source} target="_blank" rel="noopener noreferrer" style={{ color: '#9aa4b2' }}>{it.id}</a> : it.id} {it.name}</>;
+    default: return <>{it.kind}: {name}: {String(a)} → {String(b)}</>;
+  }
+}
+
+function ChangesPanel({ changes, open, onClose }: { changes: any; open: (id: string) => void; onClose: () => void }) {
+  const [all, setAll] = useState(false);
+  const runs = [...(changes?.runs || [])].reverse();   // the file keeps them oldest first
+  const shown = all ? runs : runs.slice(0, 6);
+  const rss = <a href={`${DATA}changes.xml`} target="_blank" rel="noopener noreferrer" style={{ color: '#f5b83d' }}>RSS</a>;
+  return (
+    <aside style={{ position: 'absolute', top: 0, left: 0, bottom: 0, width: 480, maxWidth: '100%', overflowY: 'auto', overflowX: 'hidden', zIndex: 12,
+                    background: 'rgba(12,14,20,0.98)', borderRight: `1px solid ${GRID}`, color: INK, padding: 16 }}>
+      <button onClick={onClose} style={{ float: 'right', color: INK2 }} aria-label="Close">✕</button>
+      <h2 style={{ fontSize: 18, fontWeight: 700 }}>What moved</h2>
+      {runs[0] && <p style={{ fontSize: 13, margin: '4px 0 2px' }}><b>{runWhen(runs[0])}:</b> {runSummary(runs[0])}.</p>}
+      <p style={{ fontSize: 12, color: INK2, margin: '2px 0 10px' }}>
+        What changed in the data at each weekly refresh: campuses, status, timeline entries, owners and users, filings. Follow it by {rss}.
+      </p>
+      {!runs.length && <p style={{ fontSize: 12, color: INK2 }}>No change log in this build yet.</p>}
+      {shown.map((run: any) => {
+        const items = run.items || [];
+        return (
+          <section key={run.date} style={{ borderTop: `1px solid ${GRID}`, padding: '10px 0' }}>
+            <h3 style={{ fontSize: 14, fontWeight: 700 }}>{run.date}</h3>
+            <div style={{ fontSize: 12, color: INK2, marginBottom: 4 }}>{runSummary(run)}{run.since && !isBaseline(run) ? ` (since ${run.since})` : ''}.</div>
+            {!isBaseline(run) && CHANGE_SECTIONS.map(([title, kinds]) => {
+              const rows = items.filter((it: any) => kinds.includes(it.kind));
+              return rows.length > 0 && (
+                <div key={title} style={{ marginTop: 6 }}>
+                  <div style={{ fontSize: 12, fontWeight: 600, color: INK2 }}>{title} ({rows.length})</div>
+                  <ul style={{ fontSize: 12, paddingLeft: 16, listStyle: 'disc' }}>
+                    {rows.map((it: any, i: number) => <li key={i} style={{ padding: '2px 0' }}><ChangeLine it={it} open={open} /></li>)}
+                  </ul>
+                </div>);
+            })}
+          </section>);
+      })}
+      {runs.length > shown.length && <button onClick={() => setAll(true)} style={{ fontSize: 12, color: '#4fb3ff' }}>Show {runs.length - shown.length} older runs</button>}
+      <p style={{ fontSize: 10, color: '#6b7280', marginTop: 10 }}>
+        Marks: † observed by Epoch (usually satellite imagery), ** inferred by Epoch; unmarked entries cite a source.{' '}
+        {rss} · <a href={`${DATA}changes.json`} target="_blank" rel="noopener noreferrer" style={{ color: '#6b7280' }}>changes.json</a>
+      </p>
+    </aside>
+  );
+}
+
 function GrowthPanel({ onClose }: { onClose: () => void }) {
   const [data, setData] = useState<any>(null);
   const [err, setErr] = useState('');
@@ -698,6 +822,8 @@ export default function Atlas() {
   // On a phone the controls start folded so the map shows.
   const [folded, setFolded] = useState(() => typeof window !== 'undefined' && window.innerWidth < 640);
   const [growth, setGrowth] = useState(false);
+  const [changes, setChanges] = useState<any>(null);
+  const [moved, setMoved] = useState(false);   // the "What moved" panel
   // Water filter: off, or only sites whose basin is high/extremely high (cat >= 3) on Aqueduct's
   // baseline water stress ('ws') or overall water risk ('wr').
   const [water, setWater] = useState<'' | 'ws' | 'wr'>('');
@@ -720,6 +846,7 @@ export default function Atlas() {
       return Promise.all(files.map((f) => getJSON(f).catch(() => ({ features: [] }))));
     }).then((all) => setFeatures(all.flatMap((g: any) => g.features || [])))
       .catch(() => setLoadErr('Could not load the atlas data.'));
+    getJSON('changes.json').then(setChanges).catch(() => {});
   }, []);
 
   // map
@@ -906,6 +1033,11 @@ export default function Atlas() {
     return () => window.removeEventListener('popstate', onPop);
   }, []);
   const selFeature = sel ? find(sel) : undefined;
+  const openSite = (id: string) => {
+    setSel(id); setFlyReq(id);
+    if (window.innerWidth < 900) setMoved(false);   // the panel and the dossier don't both fit
+  };
+  const latestRun = changes?.runs?.length ? changes.runs[changes.runs.length - 1] : null;
   useEffect(() => {
     if (features.length) document.title = selFeature ? pageTitle(selFeature.properties) : 'Compute Atlas';
   }, [selFeature, features.length]);
@@ -923,6 +1055,12 @@ export default function Atlas() {
             style={{ marginLeft: 'auto', fontSize: 12, color: '#9aa4b2', padding: '0 2px' }}>{folded ? 'Filters ▾' : 'Hide ▴'}</button>
         </div>
         <div style={{ fontSize: 11, color: '#9aa4b2', marginBottom: 8 }}>Known data centers, and how they grow</div>
+        {latestRun && (
+          <button onClick={() => { setMoved(true); setGrowth(false); }} style={{ display: 'block', width: '100%', textAlign: 'left', fontSize: 12,
+                    marginBottom: 8, padding: '5px 8px', borderRadius: 6, background: '#151924', border: '1px solid #262b36' }}>
+            <span style={{ color: '#f5b83d', fontWeight: 600 }}>What moved</span>{' '}
+            <span style={{ color: '#c3c9d4' }}>{runWhen(latestRun)}: {runSummary(latestRun)} →</span>
+          </button>)}
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, operator, country" aria-label="Search sites"
           style={{ width: '100%', padding: '6px 8px', borderRadius: 6, background: '#151924', border: '1px solid #262b36', fontSize: 13 }} />
         {matches.length > 0 && (
@@ -989,7 +1127,7 @@ export default function Atlas() {
             High or extremely high in WRI Aqueduct 4.0 ({water === 'ws' ? 'baseline water stress, 1979–2019' : 'overall water risk: quantity, quality and regulatory risk'}).
             Where sites are, not their effect. Counts above are filtered.</div>}
         </div>
-        <button onClick={() => setGrowth(true)} style={{ marginTop: 10, width: '100%', padding: '6px 8px', borderRadius: 6, fontSize: 12,
+        <button onClick={() => { setGrowth(true); setMoved(false); }} style={{ marginTop: 10, width: '100%', padding: '6px 8px', borderRadius: 6, fontSize: 12,
                   background: '#151924', border: '1px solid #262b36', textAlign: 'left' }}>
           📈 Scaler growth vs borrowing →
         </button>
@@ -1016,13 +1154,16 @@ export default function Atlas() {
           observed or inferred rather than cited. Wrong or out of date?{' '}
           <a href="https://github.com/bgeier/compute-atlas/issues/new" target="_blank" rel="noopener noreferrer" style={{ color: '#9aa4b2' }}>Send a correction</a>
           {' '}with a better source. How it works:{' '}
+          <a href={`${BASE}methodology/`} style={{ color: '#9aa4b2' }}>Methodology</a>,{' '}
           <a href="https://github.com/bgeier/compute-atlas#readme" target="_blank" rel="noopener noreferrer" style={{ color: '#9aa4b2' }}>README</a>.
+          Weekly changes: <a href={`${DATA}changes.xml`} target="_blank" rel="noopener noreferrer" style={{ color: '#9aa4b2' }}>RSS feed</a>.
           Not investment advice.
         </div>
         </div>
       </div>
       {sel && <Dossier id={sel} feature={selFeature} onClose={() => setSel(null)} />}
       {growth && <GrowthPanel onClose={() => setGrowth(false)} />}
+      {moved && <ChangesPanel changes={changes} open={openSite} onClose={() => setMoved(false)} />}
     </main>
   );
 }
