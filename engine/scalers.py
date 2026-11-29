@@ -62,6 +62,53 @@ SHARES = "WeightedAverageNumberOfDilutedSharesOutstanding"       # all share cla
 CONCEPTS = sorted({c for alt in DEBT + LEASES for c in alt} | set(CAPEX) | set(INTEREST) | set(OCF) | {SHARES})
 
 
+# Capex against operating cash flow for the five hyperscalers Epoch AI follows, checked against
+# Epoch's trend forecast as each quarter is filed. Same SEC concepts as Epoch: cash capex
+# (PP&E payments, Amazon's productive assets) without new finance leases, and operating cash flow.
+BIG_FIVE = ["Microsoft", "Alphabet", "Amazon", "Meta", "Oracle"]
+EPOCH_CROSSOVER = {
+    "title": "Hyperscaler capex is on trend to outpace their cash inflows",
+    "url": "https://epoch.ai/data-insights/hyperscaler-capex-vs-cash-flow",
+    "published": "2026-06-16", "data_through": "2026Q1", "read": "2026-11-29",
+    "forecast": {"Big five": "around 2026 Q3 (Q2 to Q4 depending on the fit window)",
+                 "Oracle": "already crossed", "Amazon": "around mid-2026", "Alphabet": "around 2027 Q1",
+                 "Meta": "around 2027 Q3", "Microsoft": "around 2028 Q3"},
+}
+
+
+def _cash_entity(series: list[tuple[str, float, float]]) -> dict:
+    """Latest quarter, the run of quarters with capex above cash flow, and trailing-4 sums."""
+    rows = [{"q": q, "capex_bn": c, "ocf_bn": o, "over": c > o} for q, c, o in series]
+    out: dict = {"quarters": rows}
+    if not rows:
+        return out
+    last = rows[-1]
+    streak = 0
+    for r in reversed(rows):
+        if r["over"] != last["over"]:
+            break
+        streak += 1
+    out |= {"latest": last["q"], "over": last["over"], "streak": streak,
+            "since": rows[-streak]["q"], "quarters_over_last4": sum(r["over"] for r in rows[-4:])}
+    if len(rows) >= 4:
+        c4, o4 = sum(r["capex_bn"] for r in rows[-4:]), sum(r["ocf_bn"] for r in rows[-4:])
+        out |= {"capex_ttm_bn": round(c4, 2), "ocf_ttm_bn": round(o4, 2), "over_ttm": c4 > o4}
+    return out
+
+
+def capex_vs_cash(scalers: dict) -> dict:
+    per = {}
+    for name in BIG_FIVE:
+        qs = (scalers.get(name) or {}).get("quarters") or []
+        per[name] = {r["q"]: (r["capex_bn"], r["ocf_bn"]) for r in qs
+                     if not r.get("projected") and r.get("capex_bn") is not None and r.get("ocf_bn") is not None}
+    entities = {name: _cash_entity([(q, *per[name][q]) for q in sorted(per[name])]) for name in BIG_FIVE}
+    common = sorted(set.intersection(*(set(v) for v in per.values()))) if per else []
+    entities = {"Big five": _cash_entity([(q, round(sum(per[n][q][0] for n in BIG_FIVE), 2),
+                                           round(sum(per[n][q][1] for n in BIG_FIVE), 2)) for q in common])} | entities
+    return {"companies": BIG_FIVE, "entities": entities, "epoch": EPOCH_CROSSOVER}
+
+
 def _sec_file(name: str) -> str:
     return "scalers/sec-" + re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") + ".json"
 
@@ -314,6 +361,7 @@ def summary() -> dict:
                                 "campuses": len(mine), "campus_ids": [s["id"] for s in mine],
                                 "quarters": rows, "environment": _env(mine)}
     out["scorecard"] = scorecard(out["scalers"])
+    out["capex_vs_cash"] = capex_vs_cash(out["scalers"])
     return out
 
 

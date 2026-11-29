@@ -100,6 +100,10 @@ def notable(it: dict) -> tuple[float, str] | None:
         if _f(b.get("excess_pct")) <= 10:
             return None
         return 15, f"{name}: NO₂ for {b.get('year')} is {_f(b.get('excess_pct')):+.1f}% over the surrounding ring"
+    if k == "capex_cash":
+        b, how = b or {}, "above" if it.get("over") else "back below"
+        return (40 if name == "Big five" else 32), (f"{name}: capex went {how} operating cash flow in {b.get('q')} "
+                                                    f"(${_f(b.get('capex_bn')):.1f}B vs ${_f(b.get('ocf_bn')):.1f}B, SEC filings)")
     if k == "scaler_quarter":
         return 20, f"{name} filed {b} with the SEC: capex, debt and leases updated"
     if k == "scorecard_rank" and b is not None and b <= 3 and a != b:
