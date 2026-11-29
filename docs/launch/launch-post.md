@@ -114,7 +114,7 @@ header, timeline chart, power nearby, world map), and post 7 as the closing para
 > Compute Atlas is a map of the AI compute build-out. It has 109 AI campuses with a page each, and
 > about 4,800 other data centers from OpenStreetMap.
 >
-> The core is Epoch AI's Frontier Data Centers dataset (CC BY 4.0): owners, users, power,
+> The core is Epoch AI's AI data centers dataset (CC BY 4.0): owners, users, power,
 > H100-equivalents, capital cost and a dated timeline per campus. Around each campus the atlas adds
 > public context: power plants within 10 and 50 km (EIA-860M), basin water stress (WRI Aqueduct),
 > air permits nearby (EPA ECHO), NO₂ from Sentinel-5P, and the local utilities (EIA-861). A
@@ -149,7 +149,7 @@ tools. The energy subs generally want a discussion angle, not a bare link.
 
 > **Title:** [OC] One AI campus in Indiana went from land clearing to about 1 GW in under three years, per Epoch AI's dated timeline
 >
-> **Source comment:** Data: Epoch AI, Frontier Data Centers (CC BY 4.0), each timeline entry marked
+> **Source comment:** Data: Epoch AI, AI data centers (CC BY 4.0), each timeline entry marked
 > observed (imagery), inferred or cited; power plants from EIA-860M. Tools: Python for the data
 > pipeline, React and MapLibre for the site. Interactive version and the other 108 campuses:
 > https://bgeier.github.io/compute-atlas/ (data and code open).
