@@ -21,6 +21,8 @@ timeline entry behind a status change: date, text, basis and its mark). Kinds:
     link_new, link_removed, link_evidence, dispute    owners, users and reported_users
     air_permit, no2_year                              surroundings
     scaler_quarter, scaler_figure, scorecard_rank     scalers.json
+    capex_cash                                        a new filing puts capex above (or back below)
+                                                      operating cash flow, per hyperscaler and in sum
     method                                            scorecard metrics added, removed or relabelled
     view                                              merged PRs (with --since-ref)
 """
@@ -356,6 +358,35 @@ def diff_scalers(old: Export, new: Export) -> list[dict]:
                 items.append(_item("method", None, mn.get(k) or mo.get(k) or k, mo.get(k), mn.get(k), field=k))
     return items
 
+BIG_FIVE = ("Microsoft", "Alphabet", "Amazon", "Meta", "Oracle")    # as in engine/scalers.py
+
+
+def _cash_series(e: Export) -> dict[str, list[tuple[str, float, float]]]:
+    """Filed (capex, operating cash flow) per quarter for each of the big five and their sum."""
+    sc = e.scalers.get("scalers") or {}
+    per = {n: {q["q"]: (q["capex_bn"], q["ocf_bn"]) for q in (sc.get(n) or {}).get("quarters") or []
+               if q.get("q") and not q.get("projected") and q.get("capex_bn") is not None and q.get("ocf_bn") is not None}
+           for n in BIG_FIVE}
+    out = {n: [(q, *per[n][q]) for q in sorted(per[n])] for n in BIG_FIVE}
+    common = sorted(set.intersection(*(set(v) for v in per.values())))
+    out["Big five"] = [(q, sum(per[n][q][0] for n in BIG_FIVE), sum(per[n][q][1] for n in BIG_FIVE)) for q in common]
+    return out
+
+
+def diff_capex_cash(old: Export, new: Export) -> list[dict]:
+    """A newly filed quarter where capex crosses operating cash flow, either way."""
+    items = []
+    so, sn = _cash_series(old), _cash_series(new)
+    for name in ("Big five",) + BIG_FIVE:
+        o, n = so.get(name) or [], sn.get(name) or []
+        if len(n) < 2 or not o or n[-1][0] <= o[-1][0]:
+            continue                       # no new quarter filed since the last export
+        (pq, pc, po), (q, c, f) = n[-2], n[-1]
+        if (c > f) != (pc > po):
+            items.append(_item("capex_cash", None, name, {"q": pq, "capex_bn": round(pc, 2), "ocf_bn": round(po, 2)},
+                               {"q": q, "capex_bn": round(c, 2), "ocf_bn": round(f, 2)}, date=q, over=c > f))
+    return items
+
 
 # ── Totals ────────────────────────────────────────────────────────────────────
 
@@ -405,7 +436,7 @@ def build_run(old: Export, new: Export, since_ref: str | None = None) -> dict:
         # baseline with the totals instead; later runs list what changed against it.
         return {"date": date, "since": None, "baseline": True, "items": [],
                 "totals": {**t_new, "change": {k: 0 for k in t_new}}}
-    items = diff_campuses(old, new) + diff_scalers(old, new)
+    items = diff_campuses(old, new) + diff_capex_cash(old, new) + diff_scalers(old, new)
     if since_ref:
         items += merged_prs(since_ref) or []
     return {"date": date, "since": old.date,
@@ -433,7 +464,7 @@ SECTIONS = (
     ("Timeline", ("timeline_new", "timeline_past", "estimate")),
     ("Owners and users", ("link_new", "link_removed", "link_evidence", "dispute")),
     ("Surroundings", ("air_permit", "no2_year")),
-    ("Scalers", ("scaler_quarter", "scaler_figure", "scorecard_rank")),
+    ("Scalers", ("capex_cash", "scaler_quarter", "scaler_figure", "scorecard_rank")),
     ("Methodology", ("method",)),
     ("What's new in the view", ("view",)),
 )
@@ -500,6 +531,10 @@ def line(it: dict) -> str:
         return f"**{name}**: new air permit nearby, {b.get('name')} ({b.get('km')} km" + (f", {b['flag']}" if b.get("flag") else "") + ")"
     if k == "no2_year":
         return f"**{name}**: NO₂ for {b.get('year')}" + (f", {b['excess_pct']:+.1f}% over background" if b.get("excess_pct") is not None else "")
+    if k == "capex_cash":
+        how = "above" if it.get("over") else "back below"
+        return (f"**{name}**: capex went {how} operating cash flow in {b['q']}, ${b['capex_bn']:.1f}B vs ${b['ocf_bn']:.1f}B "
+                f"(was ${a['capex_bn']:.1f}B vs ${a['ocf_bn']:.1f}B in {a['q']})")
     if k == "scaler_quarter":
         figs = ", ".join(f"{lbl} {_num(fk, it['figures'][fk])}" for fk, lbl in SCALER_FIGURES if (it.get("figures") or {}).get(fk) is not None)
         return f"**{name}** filed {b}" + (f" (last {a})" if a else "") + (f": {figs}" if figs else "")

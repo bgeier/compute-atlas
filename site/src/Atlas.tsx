@@ -490,6 +490,107 @@ function Tile({ label, value, delta }: { label: string; value: string; delta?: s
   );
 }
 
+const CASH = '#f5b83d';                   // operating cash flow, drawn as a line against the capex bars
+
+/** Capex (bars) against operating cash flow (line), one entity, same $B axis. */
+function CashChart({ rows, title }: { rows: any[]; title: string }) {
+  const [hover, setHover] = useState<number | null>(null);
+  const W = 520, H = 150, L = 40, B = 18;
+  if (rows.length < 2) return null;
+  const hi = Math.max(...rows.map((r) => Math.max(r.capex_bn, r.ocf_bn)));
+  const X = (i: number) => L + (i + 0.5) * ((W - L) / rows.length);
+  const Y = (v: number) => H - B - (v / (hi || 1)) * (H - B - 8);
+  const bw = Math.max(2, (W - L) / rows.length - 3);
+  const h = hover != null ? rows[hover] : null;
+  const ticks = rows.map((r, i) => (r.q.endsWith('Q1') ? i : -1)).filter((i) => i >= 0);
+  return (
+    <figure style={{ margin: '10px 0 0' }}>
+      <figcaption style={{ fontSize: 12, color: INK, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <span>{title}</span>
+        <span style={{ marginLeft: 'auto', color: INK2 }}>{h
+          ? <>{h.q}: capex <b style={{ color: INK }}>${h.capex_bn.toFixed(1)}B</b>, cash flow <b style={{ color: INK }}>${h.ocf_bn.toFixed(1)}B</b></>
+          : <><span style={{ color: SERIES }}>■</span> capex <span style={{ color: CASH, marginLeft: 6 }}>━</span> operating cash flow</>}</span>
+      </figcaption>
+      <svg width="100%" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={title} style={{ display: 'block', touchAction: 'none' }}
+           onPointerLeave={() => setHover(null)}
+           onPointerMove={(e) => {
+             const r = (e.currentTarget as SVGSVGElement).getBoundingClientRect();
+             const x = ((e.clientX - r.left) / r.width) * W;
+             setHover(Math.max(0, Math.min(rows.length - 1, Math.floor((x - L) / ((W - L) / rows.length)))));
+           }}>
+        {[0, hi].map((v, i) => (<g key={i}>
+          <line x1={L} x2={W} y1={Y(v)} y2={Y(v)} stroke={GRID} />
+          <text x={L - 4} y={Y(v) + 3} fill={INK2} fontSize={10} textAnchor="end">{v.toFixed(0)}</text>
+        </g>))}
+        {ticks.map((i) => <text key={i} x={X(i)} y={H - 4} fill={INK2} fontSize={10} textAnchor="middle">{rows[i].q.slice(0, 4)}</text>)}
+        {rows.map((r, i) => (
+          <rect key={i} x={X(i) - bw / 2} width={bw} y={Y(r.capex_bn)} height={Math.max(1, Y(0) - Y(r.capex_bn))} rx={2}
+                fill={SERIES} fillOpacity={hover === i ? 1 : 0.85} />))}
+        <polyline points={rows.map((r, i) => `${X(i)},${Y(r.ocf_bn)}`).join(' ')} fill="none" stroke={CASH} strokeWidth={2} />
+        {hover != null && <line x1={X(hover)} x2={X(hover)} y1={4} y2={H - B} stroke={INK2} strokeWidth={1} />}
+        {h && <circle cx={X(hover!)} cy={Y(h.ocf_bn)} r={4} fill={CASH} stroke="#0c0e14" strokeWidth={2} />}
+      </svg>
+    </figure>
+  );
+}
+
+/** Epoch AI forecast big-five capex passing operating cash flow; this checks it as filings arrive. */
+function CashView({ cv }: { cv: any }) {
+  const [who, setWho] = useState('Big five');
+  const ep = cv.epoch || {};
+  const names = Object.keys(cv.entities || {});
+  const e = cv.entities?.[who];
+  const big = cv.entities?.['Big five'];
+  const rows = (e?.quarters || []).filter((r: any) => r.q >= '2023Q1');
+  const run = (x: any) => x?.over
+    ? `above since ${x.since}${x.streak > 1 ? ` (${x.streak} quarters)` : ''}`
+    : `below${x?.streak < (x?.quarters?.length || 0) ? ` since ${x.since}` : ''}`;
+  const last = (x: any) => x?.quarters?.[x.quarters.length - 1];
+  return (
+    <div style={{ marginTop: 10 }}>
+      {big?.latest && (
+        <p style={{ fontSize: 13, margin: '0 0 8px' }}>
+          In <b>{big.latest}</b>, the five hyperscalers’ capex was <b>${last(big).capex_bn.toFixed(1)}B</b> against{' '}
+          <b>${last(big).ocf_bn.toFixed(1)}B</b> of operating cash flow: <b>{big.over ? 'capex above cash flow' : 'capex still below cash flow'}</b>.
+          Epoch AI’s trend forecast, from data through {ep.data_through}, put the crossover {ep.forecast?.['Big five']}.
+          {big.over_ttm === false && <> Over the last four quarters, capex (${big.capex_ttm_bn.toFixed(0)}B) is still below cash flow (${big.ocf_ttm_bn.toFixed(0)}B).</>}
+        </p>)}
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }} role="tablist">
+        {names.map((n) => (
+          <button key={n} role="tab" aria-selected={who === n} onClick={() => setWho(n)}
+            style={{ padding: '2px 8px', borderRadius: 10, fontSize: 11, border: `1px solid ${GRID}`,
+                     background: who === n ? SERIES : 'transparent', color: who === n ? '#fff' : INK }}>{n}</button>))}
+      </div>
+      <CashChart rows={rows} title={`${who}: capex vs operating cash flow per quarter ($B)`} />
+      <div style={{ overflowX: 'auto' }}>
+        <table style={{ width: '100%', fontSize: 11, marginTop: 10, borderCollapse: 'collapse' }}>
+          <thead><tr style={{ color: INK2, textAlign: 'right' }}>
+            <th style={{ textAlign: 'left' }}>Company</th><th>Latest</th><th>Capex $B</th><th>Cash flow $B</th><th style={{ textAlign: 'left', paddingLeft: 8 }}>Capex vs cash flow</th>
+            <th style={{ textAlign: 'left', paddingLeft: 8 }}>Epoch’s forecast</th></tr></thead>
+          <tbody>{names.map((n) => {
+            const x = cv.entities[n], l = last(x);
+            return l && (
+              <tr key={n} style={{ textAlign: 'right', fontWeight: n === 'Big five' ? 600 : 400 }}>
+                <td style={{ textAlign: 'left' }}>{n}</td><td>{x.latest}</td><td>{l.capex_bn.toFixed(1)}</td><td>{l.ocf_bn.toFixed(1)}</td>
+                <td style={{ textAlign: 'left', paddingLeft: 8 }}>{x.over ? '▲ ' : '▽ '}{run(x)}</td>
+                <td style={{ textAlign: 'left', paddingLeft: 8, color: INK2 }}>{ep.forecast?.[n] || '—'}</td>
+              </tr>);
+          })}</tbody>
+        </table>
+      </div>
+      <p style={{ fontSize: 10, color: '#6b7280', marginTop: 8 }}>
+        Forecast: Epoch AI, “<a href={ep.url} target="_blank" rel="noopener noreferrer" style={{ color: '#9aa4b2' }}>{ep.title}</a>”
+        ({ep.published}, CC BY 4.0), a trend fit to filings through {ep.data_through}. Actuals: SEC EDGAR filings read by the atlas each week,
+        with the same measures as Epoch: cash capex (payments for property and equipment; Amazon’s productive assets), without new finance
+        leases, and operating cash flow. Whole company, fiscal quarters mapped to the calendar quarter they end in; a fourth quarter is the
+        annual figure minus the first three. Quarterly cash flow is seasonal, so one quarter above can reverse; the four-quarter totals are steadier.
+        The change log records each new filing that crosses either way.
+      </p>
+    </div>
+  );
+}
+
+const CASH_TAB = 'Capex vs cash flow';
 const SHORT: Record<string, string> = { 'Funding strain': 'Funding', 'Siting risk': 'Siting' };
 
 function Scorecard({ card }: { card: any }) {
@@ -582,7 +683,7 @@ const CHANGE_SECTIONS: [string, string[]][] = [
   ['Timeline', ['timeline_new', 'timeline_past', 'estimate']],
   ['Owners and users', ['link_new', 'link_removed', 'link_evidence', 'dispute']],
   ['Surroundings', ['air_permit', 'no2_year']],
-  ['Scalers', ['scaler_quarter', 'scaler_figure', 'scorecard_rank']],
+  ['Scalers', ['capex_cash', 'scaler_quarter', 'scaler_figure', 'scorecard_rank']],
   ['Methodology', ['method']],
   ["What's new in the view", ['view']],
 ];
@@ -611,6 +712,7 @@ function runSummary(run: any): string {
     [n((it) => it.kind === 'campus_new'), 'new campus', 'new campuses'],
     [n((it) => it.kind === 'timeline_new'), 'new timeline entry', 'new timeline entries'],
     [n((it) => it.kind.startsWith('link_') || it.kind === 'dispute'), 'owner or user change', 'owner and user changes'],
+    [n((it) => it.kind === 'capex_cash'), 'capex crossing of cash flow', 'capex crossings of cash flow'],
     [n((it) => it.kind === 'scaler_quarter'), 'new filing', 'new filings'],
     [n((it) => it.kind === 'estimate'), 'revised estimate', 'revised estimates'],
   ];
@@ -647,6 +749,8 @@ function ChangeLine({ it, open }: { it: any; open: (id: string) => void }) {
     case 'dispute': return <>{name}: {b?.role} {b?.company} is disputed{b?.note ? `: ${b.note}` : ''}{src}</>;
     case 'air_permit': return <>{name}: new air permit nearby, {b?.name} ({b?.km} km{b?.flag ? `, ${b.flag}` : ''})</>;
     case 'no2_year': return <>{name}: NO₂ for {b?.year}{b?.excess_pct != null ? `, ${b.excess_pct > 0 ? '+' : ''}${Number(b.excess_pct).toFixed(1)}% over background` : ''}</>;
+    case 'capex_cash': return <>{name}: capex went <b>{it.over ? 'above' : 'back below'}</b> operating cash flow in {b?.q},
+      ${Number(b?.capex_bn).toFixed(1)}B vs ${Number(b?.ocf_bn).toFixed(1)}B (was ${Number(a?.capex_bn).toFixed(1)}B vs ${Number(a?.ocf_bn).toFixed(1)}B in {a?.q})</>;
     case 'scaler_quarter': return <>{name} filed {b}{a ? ` (last ${a})` : ''}</>;
     case 'scaler_figure': return <>{name} {it.date} {label}: {changeNum(f, a)} → {changeNum(f, b)}</>;
     case 'scorecard_rank': return b == null ? <>{name} left the scorecard (was #{a})</> : <>{name} scorecard {a != null ? <>#{a} → <b>#{b}</b></> : <>enters at <b>#{b}</b></>}</>;
@@ -725,12 +829,13 @@ function GrowthPanel({ onClose }: { onClose: () => void }) {
       {!data && !err && <p style={{ color: INK2 }}>Loading…</p>}
       {data && (<>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }} role="tablist">
-          {['Scorecard', ...Object.keys(data.scalers)].map((n) => (
+          {['Scorecard', ...(data.capex_vs_cash ? [CASH_TAB] : []), ...Object.keys(data.scalers)].map((n) => (
             <button key={n} role="tab" aria-selected={who === n} onClick={() => setWho(n)}
               style={{ padding: '3px 10px', borderRadius: 12, fontSize: 12, border: `1px solid ${GRID}`,
                        background: who === n ? SERIES : 'transparent', color: who === n ? '#fff' : INK }}>{n}</button>))}
         </div>
         {who === 'Scorecard' && data.scorecard && <Scorecard card={data.scorecard} />}
+        {who === CASH_TAB && data.capex_vs_cash && <CashView cv={data.capex_vs_cash} />}
         {sc && last && (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 6, marginTop: 10 }}>
             <Tile label={`Power online, ${last.q}`} value={`${(last.power_mw / 1000).toFixed(2)} GW`}
