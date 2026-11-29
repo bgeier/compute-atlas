@@ -159,6 +159,7 @@ FEATURE_PROPS = {
     "peeringdb.json": {"id": _str, "source": lambda s: s == "peeringdb", "name": _opt_str, "status": _str},
     "connections.json": {"site_id": _str, "company": _str, "role": _str},      # lines
     "connections.json hq": {"company": _str, "kind": lambda k: k == "hq"},     # headquarters points
+    "connections.json parent": {"company": _str, "parent": _str, "role": lambda r: r == "parent"},  # HQ to parent HQ
     "power.json": {"name": _opt_str, "fuel": _opt_str, "operating_mw": _opt_num, "planned_mw": _opt_num},
 }
 GEOMETRIES = {"connections.json": ("LineString", "Point")}
@@ -240,8 +241,10 @@ def check_schema(rep: Report, d: Path) -> dict:
                 gtype = g.get("type")
                 if gtype not in GEOMETRIES.get(name, ("Point",)) or not GEOMETRY[gtype](g.get("coordinates")):
                     p.add(f"{where} has a bad geometry")
-                spec = FEATURE_PROPS["connections.json hq"] if name == "connections.json" and gtype == "Point" \
-                    else FEATURE_PROPS[name]
+                role = (f.get("properties") or {}).get("role")
+                spec = (FEATURE_PROPS["connections.json hq"] if name == "connections.json" and gtype == "Point"
+                        else FEATURE_PROPS["connections.json parent"] if name == "connections.json" and role == "parent"
+                        else FEATURE_PROPS[name])
                 _fields(p, where, f.get("properties"), spec)
         p.close()
 

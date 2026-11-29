@@ -109,7 +109,7 @@ jobs:
         continue-on-error: true
         env:
           ATLAS_CACHE_DIR: ${{ github.workspace }}/data/cache
-          ATLAS_CONTACT: ${{ vars.ATLAS_CONTACT }}
+          ATLAS_CONTACT: ${{ vars.ATLAS_CONTACT || secrets.ATLAS_CONTACT }}   # either works
           PUBLIC: "1"
           EARTHDATA_TOKEN: ${{ secrets.EARTHDATA_TOKEN }}
         run: |
