@@ -132,6 +132,15 @@ jobs:
             | tee "$RUNNER_TEMP/changes.md"
           cat "$RUNNER_TEMP/changes.md" >> "$GITHUB_STEP_SUMMARY"
 
+      # A draft for the weekly "what moved" post (#50), posted by hand. Never fails the run.
+      - name: Post draft
+        if: steps.changes.outcome == 'success'
+        continue-on-error: true
+        run: |
+          python3 -m engine.post_draft --changes data/next/changes.json \
+            --site-url https://bgeier.github.io/compute-atlas > "$RUNNER_TEMP/post.md"
+          { echo; echo "## Post draft"; echo; cat "$RUNNER_TEMP/post.md"; } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Publish the export
         id: publish
         if: steps.changes.outcome == 'success'
