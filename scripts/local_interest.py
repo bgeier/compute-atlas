@@ -1,6 +1,6 @@
 """Rank campuses by local interest, for the reporter kit (issue #51).
 
-    python3 scripts/local_interest.py --data <export dir> [--top 25] [--site-url URL] > docs/launch/local-interest.md
+    python3 scripts/local_interest.py --data <export dir> [--top 25] [--site-url URL] > private/launch/local-interest.md
 
 Reads a published export (`campuses.json`, `changes.json`, `status.json` and the `sites/`
 dossiers: the site's data folder, or `published/` on the `data` branch) and prints a Markdown
@@ -228,7 +228,7 @@ def markdown(rows: list[dict], top: int, site_url: str, root: Path) -> str:
         "",
         "```sh",
         "mkdir -p /tmp/atlas && git archive origin/data published | tar -x -C /tmp/atlas",
-        "python3 scripts/local_interest.py --data /tmp/atlas/published > docs/launch/local-interest.md",
+        "python3 scripts/local_interest.py --data /tmp/atlas/published > private/launch/local-interest.md",
         "```",
         "",
         "**Score:** power (Epoch's current figure and the largest timeline figure, capped at 3 GW), planned",
