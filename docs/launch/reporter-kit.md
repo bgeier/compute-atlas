@@ -64,7 +64,7 @@ that applies. Don't report a "reported" user as fact without your own confirmati
 Cite the original source for a fact wherever you can. The campus page links it. When you use the
 atlas's compilation:
 
-> Compute Atlas (bgeier.github.io/compute-atlas), compiled from Epoch AI's Frontier Data Centers
+> Compute Atlas (bgeier.github.io/compute-atlas), compiled from Epoch AI's AI data centers
 > data (CC BY 4.0), US Energy Information Administration, EPA ECHO and WRI Aqueduct. Retrieved
 > `<date>`.
 

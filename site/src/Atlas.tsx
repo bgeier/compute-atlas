@@ -396,7 +396,7 @@ function Dossier({ id, feature, onClose }: { id: string; feature?: Feature; onCl
             <div>Unmarked entries state what the linked source says. <i>Italic</i> entries are projected (dated after today).</div>
             <div>MW, H100e and $B are Epoch's estimates for each date{s.calc_sheet && /^https?:\/\//.test(s.calc_sheet)
               ? <>, worked out in its <a href={s.calc_sheet} target="_blank" rel="noopener noreferrer nofollow" style={{ color: '#4fb3ff' }}>calculations sheet</a></> : ''}.</div>
-            <div>Source: <a href="https://epoch.ai/data/ai-data-centers" target="_blank" rel="noopener noreferrer" style={{ color: '#4fb3ff' }}>Epoch AI, Frontier Data Centers</a> (CC BY 4.0){s.retrieved ? `, retrieved ${s.retrieved}` : ''}.</div>
+            <div>Source: <a href="https://epoch.ai/data/ai-data-centers" target="_blank" rel="noopener noreferrer" style={{ color: '#4fb3ff' }}>Epoch AI, AI data centers</a> (CC BY 4.0){s.retrieved ? `, retrieved ${s.retrieved}` : ''}.</div>
           </div>
         </>)}
         {s.source === 'epoch' && <Surroundings s={s} />}

@@ -14,7 +14,7 @@ Status: early. The static site is ready to deploy on GitHub Pages at
 
 | Layer | What | Source |
 |---|---|---|
-| AI campuses | About 100 of the largest AI data centers: owner, users, power (MW), H100-equivalents, capital cost and a dated construction timeline | [Epoch AI, Frontier Data Centers](https://epoch.ai/data/ai-data-centers) |
+| AI campuses | About 100 of the largest AI data centers: owner, users, power (MW), H100-equivalents, capital cost and a dated construction timeline | [Epoch AI, AI data centers](https://epoch.ai/data/ai-data-centers) |
 | Pipeline | Announced projects Epoch doesn't track yet, each with its stage and the pages it was read from | Hand-researched, `engine/data/planned.json` |
 | Other data centers | About 5,000 buildings and sites tagged as data centers, under construction or proposed | OpenStreetMap |
 | Owner and user links | Optional lines from each campus to the headquarters of its owners and users, styled by strength of evidence | Epoch, plus our reported users in `engine/data/reported_users.json` |
@@ -103,7 +103,7 @@ and settings are in [.devcontainer/README.md](.devcontainer/README.md).
 
 ## Sources and credits
 
-Epoch AI, "Frontier Data Centers" (CC BY 4.0) · © OpenStreetMap contributors (ODbL) · US Energy
+Epoch AI, "AI data centers" (CC BY 4.0) · © OpenStreetMap contributors (ODbL) · US Energy
 Information Administration, EIA-860M and EIA-861 · SEC EDGAR · WRI Aqueduct 4.0 (CC BY 4.0) ·
 EPA ECHO · NASA and Copernicus Sentinel-5P · Wikidata (CC0) · FCC Census Block API · basemap by
 OpenFreeMap and OpenMapTiles.

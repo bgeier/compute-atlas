@@ -80,7 +80,7 @@ function factsHtml(s, desc) {
 ${s.note && s.source === 'pipeline' ? `<p>${esc(plain(s.note))}</p>` : ''}
 ${tl.length ? `<h2>Latest timeline entries (Epoch AI)</h2><ul>${tl.map((t) => `<li>${esc(t.date)}: ${esc(clip(plain(t.status || t.notes || ''), 240))}${t.power_mw ? ` (${num(t.power_mw)} MW)` : ''}</li>`).join('')}</ul>` : ''}
 ${sources.length ? `<h2>Sources</h2><ul>${sources.map((x) => `<li><a href="${esc(x.url)}" rel="nofollow noopener noreferrer">${esc(x.title || x.url)}</a></li>`).join('')}</ul>` : ''}
-<p>${s.source === 'pipeline' ? 'Researched by Compute Atlas from the sources linked.' : 'Data: <a href="https://epoch.ai/data/ai-data-centers" rel="noopener">Epoch AI, Frontier Data Centers</a> (CC BY 4.0).'}
+<p>${s.source === 'pipeline' ? 'Researched by Compute Atlas from the sources linked.' : 'Data: <a href="https://epoch.ai/data/ai-data-centers" rel="noopener">Epoch AI, AI data centers</a> (CC BY 4.0).'}
 <a href="${esc(BASE + pagePath(s.id))}">Open it on the map</a>.</p>
 </article>`;
 }
