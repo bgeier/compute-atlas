@@ -818,7 +818,10 @@ export default function Atlas() {
     if (m.getLayer('plants')) m.setLayoutProperty('plants', 'visibility', plants ? 'visible' : 'none');
   }, [plants, plantData, ready]);
   useEffect(() => {
-    if (links && !linkData) getJSON('connections.json').then(setLinkData).catch(() => {});
+    // Owner and user lines plus HQ points. Parent and operator lines (no site_id) wait for their own toggles.
+    if (links && !linkData) getJSON('connections.json').then((d: any) => setLinkData({
+      ...d, features: d.features.filter((f: any) => f.geometry.type === 'Point' || ['owner', 'user'].includes(f.properties.role)),
+    })).catch(() => {});
   }, [links, linkData]);
   useEffect(() => {
     const m = map.current; if (!m) return;

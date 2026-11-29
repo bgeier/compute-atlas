@@ -319,7 +319,7 @@ def summary() -> dict:
 
 async def refresh() -> None:
     async with httpx.AsyncClient(timeout=120, follow_redirects=True, verify=dc.HTTPX_VERIFY,
-                                 headers={"User-Agent": dc.UA}) as c:
+                                 headers={"User-Agent": dc.SEC_UA}) as c:
         await _fetch_sec(c)
         if not dc.PUBLIC:            # Yahoo's terms don't allow republishing prices
             await _fetch_prices(c)
