@@ -7,7 +7,7 @@ that makes them is MIT-licensed; the data stays under each source's own terms:
   contributors, available under the Open Database License (ODbL) 1.0,
   https://opendatacommons.org/licenses/odbl/1-0/. If you pass on a database made from these
   files, it must stay under the ODbL.
-- Epoch AI, "Frontier Data Centers": CC BY 4.0, https://epoch.ai/data/ai-data-centers
+- Epoch AI, "AI data centers": CC BY 4.0, https://epoch.ai/data/ai-data-centers
 - WRI Aqueduct 4.0: CC BY 4.0
 - NASA HAQAST / Copernicus Sentinel-5P NO2: Goldberg (GWU), 2024, NASA GES DISC,
   doi:10.5067/ACADNS5UBWPQ (contains modified Copernicus Sentinel data)

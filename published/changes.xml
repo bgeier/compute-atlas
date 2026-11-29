@@ -7,137 +7,569 @@
     <language>en</language>
     <lastBuildDate>Sun, 29 Nov 2026 00:00:00 +0000</lastBuildDate>
     <item>
-      <title>Changes 2026-11-29: 118 changes</title>
+      <title>Changes 2026-11-29: 553 changes</title>
       <link>https://github.com/bgeier/compute-atlas</link>
       <guid isPermaLink="false">compute-atlas-changes-2026-11-29</guid>
       <pubDate>Sun, 29 Nov 2026 00:00:00 +0000</pubDate>
       <description>## Compute atlas changes, 2026-11-29
 
-### Campuses
+### Surroundings
 
-- New campus: **Alibaba Zhangbei** (Alibaba, China, under construction, 169 MW)
-- New campus: **Amazon Madison Mega Site** (Amazon, United States, operational, 284 MW) ([source](https://drive.google.com/file/d/1lhSF8TBA7fNWsN4Onj-nfL7X_-BN573r/view?usp=sharing))
-- New campus: **Amazon Ridgeland** (Amazon, United States, operational, 228 MW) ([source](https://drive.google.com/file/d/1dQ5Pxl7rQAHLvHoTYrpOX32WAolo46d7/view?usp=sharing))
-- New campus: **Anthropic Abernathy** (AI XPV Platform, United States, under construction) ([source](https://www.sec.gov/Archives/edgar/data/1083301/000110465925102858/tm2529509d1_8k.htm))
-- New campus: **Anthropic-Amazon New Carlisle** (Amazon, United States, operational, 1,037 MW) ([source](https://drive.google.com/file/d/1BKiTFNUk2KDaUaiHG7fz0KlkNSBTHzbb/view?usp=sharing))
-- New campus: **Anthropic Barber Lake** (Cipher Mining, United States, under construction) ([source](https://www.globenewswire.com/news-release/2025/09/25/3156107/0/en/Cipher-Mining-Signs-168-MW-10-Year-AI-Hosting-Agreement-with-Fluidstack.html))
-- New campus: **Anthropic Lake Mariner** (AI XPV Platform, United States, operational, 210 MW) ([source](https://investors.terawulf.com/news-events/press-releases/detail/132/terawulf-reports-fourth-quarter-and-full-year-2025-results))
-- New campus: **Anthropic River Bend** (AI XPV Platform, United States, under construction) ([source](https://www.prnewswire.com/news-releases/hut-8-signs-15-year-245-mw-ai-data-center-lease-at-river-bend-campus-with-total-contract-value-of-7-0-billion-302644600.html))
-- New campus: **AWS Berwick** (Amazon, United States, under construction, 108 MW) ([source](https://www.nytimes.com/2025/06/24/technology/amazon-ai-data-centers.html))
-- New campus: **AWS New Albany** (Amazon, United States, operational, 213 MW) ([source](https://newalbanyohio.org/community-development/project-updates/))
-- New campus: **Bridge Data Centres MY06** (ByteDance, Malaysia, under construction, 243 MW) ([source](https://www.bridgedatacentres.com/bridge-data-centres-and-bca-international-to-partner-to-promote-green-data-centers-globally/))
-- New campus: **Colossus 1** (SpaceXAI, United States, unknown, 340 MW) ([source](https://drive.google.com/file/d/17WAFThn95X85ebzA_e19R1zYycwFzAl2/view?usp=sharing))
-- New campus: **Colossus 2** (SpaceXAI, United States, operational, 1,246 MW) ([source](https://www.wsj.com/tech/elon-musk-xai-memphis-tennessee-power-dec4c70d))
-- New campus: **Core42 Lake Mariner** (Core42, United States, operational, 58 MW) ([source](https://investors.terawulf.com/news-events/press-releases/detail/99/terawulf-to-deliver-over-70-mw-of-data-center))
-- New campus: **CoreWeave Chester VA** (CoreWeave, United States, operational, 82 MW) ([source](https://www.datacenterdynamics.com/en/news/chirisa-secures-200-million-loan-to-fit-out-virginia-data-center-for-coreweave/))
-- New campus: **CoreWeave Dalton 1 &amp; 2** (CoreWeave, United States, operational, 28 MW) ([source](https://corescientific.com/high-density-data-centers/dalton-ga-dnn1-2/))
-- New campus: **CoreWeave Denton TX** (CoreWeave, United States, under construction, 262 MW) ([source](https://investors.corescientific.com/news-events/press-releases/detail/110/core-scientific-and-coreweave-announce-1-2-billion-expansion-at-denton-tx-site))
-- New campus: **CoreWeave Ellendale ND** (CoreWeave, United States, under construction, 68 MW) ([source](https://ir.applieddigital.com/news-events/press-releases/detail/123/applied-digital-announces-250mw-ai-data-center-lease-with))
-- New campus: **Coreweave Helios** (CoreWeave, United States, operational, 132 MW) ([source](https://investor.galaxy.com/news/news-details/2025/Galaxy-Announces-Third-Quarter-2025-Financial-Results/default.aspx))
-- New campus: **CoreWeave Lancaster Greenfield site** (CoreWeave, United States, operational) ([source](https://investors.coreweave.com/news/news-details/2025/CoreWeave-Announces-Multi-Billion-Dollar-Commitment-to-AI-Infrastructure-in-Pennsylvania/default.aspx))
-- New campus: **CoreWeave Marble NC** (CoreWeave, United States, unknown, 65 MW) ([source](https://investors.corescientific.com/sec-filings/all-sec-filings/content/0001628280-26-031246/q1fy26earningsdeck.htm))
-- New campus: **CoreWeave Muskogee OK** (CoreWeave, United States, operational) ([source](https://investors.corescientific.com/news-events/press-releases/detail/99/core-scientific-and-port-muskogee-break-ground-on-100-mw-hpc-data-center))
-- New campus: **CoreWeave Norway** (CoreWeave, Norway, operational, 42 MW) ([source](https://bulkinfrastructure.com/newsroom/coreweave-partners-with-bulk-infrastructure))
-- New campus: **Crusoe Abilene Expansion** (Microsoft, United States, unknown) ([source](https://www.bloomberg.com/news/articles/2026-03-06/oracle-and-openai-end-plans-to-expand-flagship-data-center))
-- New campus: **DayOne Kempas** (Malaysia, operational, 422 MW) ([source](https://www.moomoo.com/news/post/41886329/support-ai-computing-deployment-gds-holdings-nusajaya-technology-park-datacenter?level=1&amp;data_ticket=1778269491837872))
-- New campus: **DayOne Nusajaya** (Malaysia, operational, 473 MW) ([source](https://www.moomoo.com/news/post/41886329/support-ai-computing-deployment-gds-holdings-nusajaya-technology-park-datacenter?level=1&amp;data_ticket=1778269491837872))
-- New campus: **EcoDataCenter 2** (Mistral AI, Sweden, under construction) ([source](https://ecodatacenter.tech/data-center/ecodatacenter2))
-- New campus: **Envision Galaxy Ulanqab** (China, operational, 118 MW)
-- New campus: **Goodnight** (Google, United States, under construction) ([source](https://www.co.armstrong.tx.us/upload/page/5361/Amended_Restated_Consolidated%20Second%20Property%20Tax%20Abatement%20Agreement%20%20GNDC1_ArmstrongCounty.pdf))
-- New campus: **Google Arcola** (Google, United States, operational, 77 MW) ([source](https://www.bisnow.com/national/news/data-center/google-investing-1b-to-improve-northern-virginia-data-centers-124025))
-- New campus: **Google Bristow** (Google, United States, operational, 238 MW) ([source](https://sustainability.google/reports/google-2026-environmental-report/))
-- New campus: **Google Cedar Rapids** (Google, United States, under construction) ([source](https://cdn.misoenergy.org/NEW%20LOAD%20ANNOUNCEMENTS%20IN%20MISO%20REGIONS%2012062024684954.pdf))
-- New campus: **Google Columbus** (Google, United States, under construction, 303 MW) ([source](https://www.datacenterdynamics.com/en/news/google-breaks-ground-on-columbus-ohio-data-center/))
-- New campus: **Google Council Bluffs (East)** (Google, United States, operational, 237 MW) ([source](https://programs.iowadnr.gov/easyair/Public/EnSuite/Shared/Pages/Util/ServerRptViewer.aspx?sr=/IDNR/Reports/EASY/RPT_Construction_Application_A_GEN&amp;SUBMISSION_RID=67330&amp;SUB_FORM_RID=148293))
-- New campus: **Google Fort Wayne** (Google, United States, operational) ([source](https://www.thelocalfw.com/what-to-know-about-googles-plans-for-wetlands-in-fort-wayne/))
-- New campus: **Google Kansas City East** (Google, United States, operational, 105 MW) ([source](https://huntmidwest.com/2024/03/google-announces-1-billion-data-center-at-hunt-midwest-business-center/))
-- New campus: **Google Lancaster** (Google, United States, operational, 137 MW) ([source](https://www.datacenterdynamics.com/en/news/google-to-build-two-more-data-centers-in-columbus-ohio/))
-- New campus: **Google Lincoln** (Google, United States, operational, 141 MW) ([source](https://upload.wikimedia.org/wikipedia/commons/2/25/Application_no-_NWO-2019-00110-WEH_-_USACE-p16021coll15-1525.pdf))
-- New campus: **Google Mesa** (Google, United States, operational, 183 MW) ([source](https://www.datacenterdynamics.com/en/news/google-breaks-ground-on-mesa-data-center-campus-in-arizona/))
-- New campus: **Google Midlothian** (Google, United States, under construction, 103 MW) ([source](https://ecode360.com/MI6405/laws/LF1665983.pdf))
-- New campus: **Google New Albany** (Google, United States, operational, 333 MW) ([source](https://drive.google.com/file/d/1KN7o-wQOyt1UEud8wpM8PymXJF479r0n/view?usp=sharing))
-- New campus: **Google Omaha** (Google, United States, operational, 237 MW) ([source](https://drive.google.com/file/d/1KN7o-wQOyt1UEud8wpM8PymXJF479r0n/view?usp=sharing))
-- New campus: **Google Papillion** (Google, United States, under construction, 237 MW) ([source](https://drive.google.com/file/d/1nONzuLnpMPST0bOINDKXmSZ0ANlynYY0/view?usp=sharing))
-- New campus: **Google Pryor (North)** (Google, United States, operational, 368 MW) ([source](https://blog.google/inside-google/company-announcements/google-american-innovation-oklahoma/))
-- New campus: **Google Red Oak** (Google, United States, under construction, 77 MW) ([source](https://www.mysanantonio.com/business/article/google-texas-data-center-21236627.php))
-- New campus: **Google Storey County** (Google, United States, under construction, 161 MW) ([source](https://ndep-onbase.nv.gov/api/Document/AeFo%C3%89pjclbkomJ7CWpPryLOjA6FQT9HFrkSuMWbMXTpKCzSR%C3%81W1f8zzFhGhik1iZCcNSpuTRRqNXD1inrrpBxtA%3D/))
-- New campus: **Google The Dalles** (Google, United States, operational, 154 MW) ([source](https://static1.squarespace.com/static/5e9a1686f716835e61268f2a/t/63659cb153e00407c9cd0bc9/1667603634454/SPR%2B512-22%2C%2BNOD%2C%2B10-31-22%2B%281%29.pdf))
-- New campus: **Google Waltham Cross** (Google, United Kingdom, under construction, 88 MW) ([source](https://datacenters.google/locations/waltham-cross/))
-- New campus: **Huawei Horinger** (Huawei, China, operational, 170 MW)
-- New campus: **Huawei Wuhu** (Huawei, China, operational, 197 MW)
-- New campus: **Meta Aiken** (Meta, United States, operational, 129 MW) ([source](https://datacenters.atmeta.com/2024/08/hello-south-carolina/))
-- New campus: **Meta Bowling Green** (Meta, United States, under construction) ([source](https://drive.google.com/drive/folders/12Cz7AlZt4fJfWevNAWTfq8IyLfNHpajz))
-- New campus: **Meta Cheyenne** (Meta, United States, operational, 152 MW) ([source](https://datacenters.atmeta.com/2024/07/hello-cheyenne/))
-- New campus: **Meta Eagle Mountain** (Meta, United States, operational, 133 MW) ([source](https://www.facebook.com/EagleMountainDataCenter/posts/517902967007646))
-- New campus: **Meta Gallatin** (Meta, United States, operational, 87 MW) ([source](https://datacenters.atmeta.com/wp-content/uploads/2025/02/Meta_s-Gallatin-Data-Center.pdf))
-- New campus: **Meta Huntsville** (Meta, United States, operational, 146 MW) ([source](https://plateauexcavation.com/projects/huntsville-meta-data-center-meta-project-ferris/))
-- New campus: **Meta Hyperion** (Meta, United States, under construction) ([source](https://datacenters.atmeta.com/richland-parish-data-center/))
-- New campus: **Meta Jeffersonville** (Meta, United States, operational, 178 MW) ([source](https://datacenters.atmeta.com/wp-content/uploads/2025/02/Meta_s-Jeffersonville-Data-Center.pdf))
-- New campus: **Meta Kuna** (Meta, United States, operational, 152 MW) ([source](https://datacenters.atmeta.com/wp-content/uploads/2025/02/Meta_s-Kuna-Data-Center.pdf))
-- New campus: **Meta Los Lunas** (Meta, United States, operational, 118 MW) ([source](https://datacenters.atmeta.com/wp-content/uploads/2025/02/Meta_s-Los-Lunas-Data-Center.pdf))
-- New campus: **Meta Montgomery** (Meta, United States, operational, 153 MW) ([source](https://datacenters.atmeta.com/2024/05/hello-montgomery/))
-- New campus: **Meta Prometheus** (Meta, United States, operational, 471 MW) ([source](https://engineering.fb.com/2025/09/29/data-infrastructure/metas-infrastructure-evolution-and-the-advent-of-ai/))
-- New campus: **Meta-QTS Hillsboro 2** (Meta, United States, operational, 180 MW) ([source](https://q.com/data-centers/hillsboro-2/))
-- New campus: **Meta Rosemount** (Meta, United States, operational, 178 MW) ([source](https://datacenters.atmeta.com/2024/03/hello-rosemount/))
-- New campus: **Meta Sarpy** (Meta, United States, operational, 80 MW) ([source](https://datacenters.atmeta.com/asset/sarpy-data-center-info-sheet/))
-- New campus: **Meta Temple** (Meta, United States, operational, 178 MW) ([source](https://jedunn.com/projects/meta-temple-data-center/))
-- New campus: **Microsoft Fairwater Atlanta** (Microsoft, United States, operational, 636 MW) ([source](https://drive.google.com/file/d/1p7aY9syz319IcEuyukgIIvzmhTNKRS6p/view?usp=sharing))
-- New campus: **Microsoft Fairwater Wisconsin** (Microsoft, United States, under construction, 369 MW) ([source](https://blogs.microsoft.com/blog/2025/09/18/inside-the-worlds-most-powerful-ai-datacenter/))
-- New campus: **Microsoft Goodyear** (Microsoft, United States, under construction, 202 MW) ([source](https://gis.maricopa.gov/aqd/recordsviewer/#))
-- New campus: **Microsoft Narvik Norway** (Nscale, Norway, operational) ([source](https://www.nscale.com/press-releases/nscale-microsoft-norway))
-- New campus: **Microsoft-Nebius New Jersey** (Nebius, United States, operational, 50 MW) ([source](https://nebius.com/newsroom/nebius-accelerates-us-expansion-adding-up-to-300-mw-capacity-at-new-data-center-in-new-jersey))
-- New campus: **Microsoft Project Osmium** (Microsoft, United States, unknown, 190 MW) ([source](https://newsletter.semianalysis.com/p/microsofts-ai-strategy-deconstructed))
-- New campus: **Microsoft SAT14** (Microsoft, United States, operational, 47 MW) ([source](https://www.tdlr.texas.gov/TABS/Search/Project/TABS2021019142))
-- New campus: **Microsoft SAT40** (Microsoft, United States, under construction, 75 MW) ([source](https://www.tdlr.texas.gov/TABS/Search/Project/TABS2023013247))
-- New campus: **Mistral Bruyères-le-Châtel** (Mistral AI, France, unknown, 31 MW) ([source](https://mistral.ai/products/compute/))
-- New campus: **Nebius Mantsala** (Nebius, Finland, operational, 75 MW) ([source](https://nebius.com/newsroom/nebius-to-triple-capacity-at-finland-data-center-to-75-mw))
-- New campus: **Nscale Keflavik** (Nscale, Iceland, operational, 5 MW) ([source](https://www.nscale.com/press-releases/nscale-and-verne))
-- New campus: **OpenAI Stargate Abilene** (Oracle, United States, operational, 824 MW) ([source](https://drive.google.com/file/d/1oHWA9vmpvFOh-LvDy5fgq_wq5ITuxd1r/view?usp=sharing))
-- New campus: **OpenAI Stargate Lordstown** (Softbank, United States, operational) ([source](https://www.datacenterdynamics.com/en/news/openai-announces-five-more-us-stargate-data-centers-with-oracle-and-softbank/))
-- New campus: **OpenAI Stargate Michigan** (Oracle, United States, under construction) ([source](https://www.related-digital.com/michigan))
-- New campus: **OpenAI Stargate Milam** (Softbank, United States, under construction) ([source](https://www.datacenterdynamics.com/en/news/softbanks-sb-energy-to-build-and-operate-openais-12gw-stargate-data-center-in-milam-county-texas/))
-- New campus: **OpenAI Stargate New Mexico** (Oracle, United States, operational) ([source](https://projectjupitertogether.com/))
-- New campus: **OpenAI Stargate Shackelford** (Oracle, United States, under construction) ([source](https://vantage-dc.com/data-center-locations/north-america/shackelford-county-tx))
-- New campus: **OpenAI Stargate UAE** (G42, United Arab Emirates, under construction) ([source](https://www.khaleejtimes.com/uae/stargate-uae-phase-1-in-two-years))
-- New campus: **OpenAI Stargate Wisconsin** (Oracle, United States, under construction) ([source](https://vantage-dc.com/data-center-locations/north-america/port-washington-wisconsin))
-- New campus: **Oracle Batam** (Oracle, Indonesia, under construction, 72 MW) ([source](https://www.linkedin.com/posts/digitaltransformation-datacenter-ugcPost-7264614420276744194-aQSa/))
-- New campus: **QTS Cedar Rapids** (Meta, United States, operational) ([source](https://cdn.misoenergy.org/NEW%20LOAD%20ANNOUNCEMENTS%20IN%20MISO%20REGIONS%2012062024684954.pdf))
-- New campus: **QTS Eagle Mountain** (Meta, United States, under construction) ([source](https://q.com/data-centers/eagle-mountain/))
-- New campus: **QTS Richmond 1** (United States, unknown, 238 MW) ([source](https://qtsdatacenters.com/data-centers/richmond-1/))
-- New campus: **QTS Richmond 2** (United States, operational, 180 MW) ([source](https://qtsdatacenters.com/data-centers/richmond-1/))
-- New campus: **QTS Richmond 3** (United States, operational, 144 MW) ([source](https://q.com/data-centers/richmond-3/))
-- New campus: **Southgate Melbourne** (Firmus, Australia, operational, 41 MW) ([source](https://firmus.co/newsroom/southgate-expansion))
-- New campus: **STACK Infrastructure NVA02** (United States, under construction, 85 MW) ([source](https://www.stackinfra.com/locations/americas/northern-virginia/nva02/))
-- New campus: **Start Campus Sines Data Campus** (Nscale, Portugal, under construction, 33 MW) ([source](https://www.startcampus.pt/sines))
-- New campus: **Stream Phoenix** (United States, operational, 64 MW) ([source](https://www.streamdatacenters.com/locations/phoenix/))
-- New campus: **Vantage TX1** (United States, operational, 32 MW) ([source](https://www.tdlr.texas.gov/TABS/Search/Project/TABS2024007561))
-- New campus: **VNET Bayin Ulanqab** (ByteDance, China, operational, 221 MW)
-- New campus: **xAI QTS Atlanta** (SpaceXAI, United States, under construction, 17 MW) ([source](https://www.developfultoncounty.com/meetings-and-minutes_239_547601452.pdf))
-- New campus: **YTL Johor** (Malaysia, under construction, 113 MW) ([source](https://ytldatacenters.com/locations/malaysia/))
-- New campus: **Fermi America Project Matador** (Fermi America, United States, planned, 11,000 MW) ([source](https://www.eenews.net/articles/ceos-exit-casts-doubt-on-massive-texas-data-center-plan/))
-- New campus: **Google India AI Hub, Visakhapatnam** (AdaniConneX and Nxtra by Airtel (construction), for Google, India, under construction, 1,000 MW) ([source](https://www.googlecloudpresscorner.com/2026-04-28-Google-Breaks-Ground-on-India-AI-Hub%2C-Launching-a-National-Industrial-Ecosystem-Alongside-Indias-Digital-Infrastructure-Milestone))
-- New campus: **Homer City data center campus** (Homer City Redevelopment (majority owned by Knighthead Capital); Kiewit building the gas plant, United States, planned) ([source](https://www.pa.gov/agencies/dep/about-dep/regional-office-locations/northwest-regional-office/northwest-community-information/homer-city-generation-redevelopment.html))
-- New campus: **Meta El Paso** (Meta (joint venture with BlackRock), United States, under construction, 1,000 MW) ([source](https://about.fb.com/news/2025/10/metas-new-ai-optimized-data-center-el-paso/))
-- New campus: **Reliance–Meta Jamnagar** (Reliance Industries, India, planned, 168 MW) ([source](https://www.pv-magazine-india.com/2026/06/10/reliance-meta-to-develop-168-mw-ai-data-centre-powered-by-renewable-energy-in-jamnagar/))
-- New campus: **Stargate Korea (Pohang, Samsung)** (Samsung SDS, South Korea, planned) ([source](https://openai.com/index/samsung-and-sk-join-stargate))
-- New campus: **Stargate Korea (South Jeolla, SK)** (SK Telecom, South Korea, planned) ([source](https://openai.com/index/samsung-and-sk-join-stargate))
-- New campus: **TikTok data center, Pecém** (Omnia Data Centers (Pátria Investimentos); power from Casa dos Ventos, Brazil, under construction, 300 MW) ([source](https://newsroom.tiktok.com/tiktok-anuncia-seu-primeiro-data-center-na-america-latina-com-investimento-superior-a-200-billhoes?lang=pt-BR))
-- New campus: **Wonder Valley (Alberta)** (O'Leary Digital / O'Leary Ventures, Canada, planned, 7,500 MW) ([source](https://tools.prnewswire.com/en-us/live/20823/release/20260217EN90212))
-- New campus: **Wonder Valley (Utah)** (O'Leary Digital with West GenCo, United States, planned, 7,500 MW) ([source](https://tools.prnewswire.com/en-us/live/20823/release/20260217EN90212))
+- **Amazon Madison Mega Site**: NO₂ for 2019, +5.3% over background
+- **Amazon Madison Mega Site**: NO₂ for 2020, +4.0% over background
+- **Amazon Madison Mega Site**: NO₂ for 2021, +5.2% over background
+- **Amazon Madison Mega Site**: NO₂ for 2022, +9.3% over background
+- **Amazon Madison Mega Site**: NO₂ for 2023, +6.9% over background
+- **Amazon Madison Mega Site**: NO₂ for 2024, +10.7% over background
+- **Amazon Madison Mega Site**: NO₂ for 2025, +5.7% over background
+- **Amazon Ridgeland**: NO₂ for 2019, +12.4% over background
+- **Amazon Ridgeland**: NO₂ for 2020, +12.6% over background
+- **Amazon Ridgeland**: NO₂ for 2021, +10.8% over background
+- **Amazon Ridgeland**: NO₂ for 2022, +9.1% over background
+- **Amazon Ridgeland**: NO₂ for 2023, +8.7% over background
+- **Amazon Ridgeland**: NO₂ for 2024, +15.0% over background
+- **Amazon Ridgeland**: NO₂ for 2025, +11.5% over background
+- **Anthropic Abernathy**: NO₂ for 2019, +0.5% over background
+- **Anthropic Abernathy**: NO₂ for 2020, +2.2% over background
+- **Anthropic Abernathy**: NO₂ for 2021, +3.1% over background
+- **Anthropic Abernathy**: NO₂ for 2022, +4.2% over background
+- **Anthropic Abernathy**: NO₂ for 2023, +2.8% over background
+- **Anthropic Abernathy**: NO₂ for 2024, +1.5% over background
+- **Anthropic Abernathy**: NO₂ for 2025, +2.3% over background
+- **Anthropic-Amazon New Carlisle**: NO₂ for 2019, +2.7% over background
+- **Anthropic-Amazon New Carlisle**: NO₂ for 2020, -4.3% over background
+- **Anthropic-Amazon New Carlisle**: NO₂ for 2021, -4.6% over background
+- **Anthropic-Amazon New Carlisle**: NO₂ for 2022, +1.3% over background
+- **Anthropic-Amazon New Carlisle**: NO₂ for 2023, -3.7% over background
+- **Anthropic-Amazon New Carlisle**: NO₂ for 2024, +0.2% over background
+- **Anthropic-Amazon New Carlisle**: NO₂ for 2025, +4.8% over background
+- **Anthropic Barber Lake**: NO₂ for 2019, +5.2% over background
+- **Anthropic Barber Lake**: NO₂ for 2020, +4.6% over background
+- **Anthropic Barber Lake**: NO₂ for 2021, +4.5% over background
+- **Anthropic Barber Lake**: NO₂ for 2022, +6.4% over background
+- **Anthropic Barber Lake**: NO₂ for 2023, +9.6% over background
+- **Anthropic Barber Lake**: NO₂ for 2024, +4.5% over background
+- **Anthropic Barber Lake**: NO₂ for 2025, +5.1% over background
+- **Anthropic Lake Mariner**: NO₂ for 2019, +0.6% over background
+- **Anthropic Lake Mariner**: NO₂ for 2020, +3.0% over background
+- **Anthropic Lake Mariner**: NO₂ for 2021, -0.2% over background
+- **Anthropic Lake Mariner**: NO₂ for 2022, -1.3% over background
+- **Anthropic Lake Mariner**: NO₂ for 2023, -0.5% over background
+- **Anthropic Lake Mariner**: NO₂ for 2024, -4.5% over background
+- **Anthropic Lake Mariner**: NO₂ for 2025, -4.4% over background
+- **Anthropic River Bend**: NO₂ for 2019, +5.8% over background
+- **Anthropic River Bend**: NO₂ for 2020, -3.4% over background
+- **Anthropic River Bend**: NO₂ for 2021, +7.5% over background
+- **Anthropic River Bend**: NO₂ for 2022, +12.5% over background
+- **Anthropic River Bend**: NO₂ for 2023, +14.0% over background
+- **Anthropic River Bend**: NO₂ for 2024, +3.6% over background
+- **Anthropic River Bend**: NO₂ for 2025, +4.3% over background
+- **AWS Berwick**: NO₂ for 2019, +2.8% over background
+- **AWS Berwick**: NO₂ for 2020, +6.4% over background
+- **AWS Berwick**: NO₂ for 2021, +2.2% over background
+- **AWS Berwick**: NO₂ for 2022, +6.7% over background
+- **AWS Berwick**: NO₂ for 2023, +3.0% over background
+- **AWS Berwick**: NO₂ for 2024, +10.7% over background
+- **AWS Berwick**: NO₂ for 2025, +6.9% over background
+- **AWS New Albany**: NO₂ for 2019, -8.4% over background
+- **AWS New Albany**: NO₂ for 2020, -1.4% over background
+- **AWS New Albany**: NO₂ for 2021, +0.9% over background
+- **AWS New Albany**: NO₂ for 2022, +2.3% over background
+- **AWS New Albany**: NO₂ for 2023, +7.6% over background
+- **AWS New Albany**: NO₂ for 2024, +7.7% over background
+- **AWS New Albany**: NO₂ for 2025, +9.9% over background
+- **Colossus 1**: NO₂ for 2019, +16.2% over background
+- **Colossus 1**: NO₂ for 2020, +13.0% over background
+- **Colossus 1**: NO₂ for 2021, +9.1% over background
+- **Colossus 1**: NO₂ for 2022, +9.1% over background
+- **Colossus 1**: NO₂ for 2023, +10.3% over background
+- **Colossus 1**: NO₂ for 2024, +12.5% over background
+- **Colossus 1**: NO₂ for 2025, +13.0% over background
+- **Colossus 2**: NO₂ for 2019, +24.9% over background
+- **Colossus 2**: NO₂ for 2020, +20.2% over background
+- **Colossus 2**: NO₂ for 2021, +25.1% over background
+- **Colossus 2**: NO₂ for 2022, +21.4% over background
+- **Colossus 2**: NO₂ for 2023, +24.5% over background
+- **Colossus 2**: NO₂ for 2024, +26.4% over background
+- **Colossus 2**: NO₂ for 2025, +25.9% over background
+- **Core42 Lake Mariner**: NO₂ for 2019, -0.0% over background
+- **Core42 Lake Mariner**: NO₂ for 2020, +2.4% over background
+- **Core42 Lake Mariner**: NO₂ for 2021, -1.0% over background
+- **Core42 Lake Mariner**: NO₂ for 2022, -2.1% over background
+- **Core42 Lake Mariner**: NO₂ for 2023, -1.1% over background
+- **Core42 Lake Mariner**: NO₂ for 2024, -4.8% over background
+- **Core42 Lake Mariner**: NO₂ for 2025, -5.2% over background
+- **CoreWeave Chester VA**: NO₂ for 2019, +19.4% over background
+- **CoreWeave Chester VA**: NO₂ for 2020, +19.0% over background
+- **CoreWeave Chester VA**: NO₂ for 2021, +15.5% over background
+- **CoreWeave Chester VA**: NO₂ for 2022, +17.7% over background
+- **CoreWeave Chester VA**: NO₂ for 2023, +20.1% over background
+- **CoreWeave Chester VA**: NO₂ for 2024, +12.7% over background
+- **CoreWeave Chester VA**: NO₂ for 2025, +20.7% over background
+- **CoreWeave Dalton 1 &amp; 2**: NO₂ for 2019, +20.7% over background
+- **CoreWeave Dalton 1 &amp; 2**: NO₂ for 2020, +13.1% over background
+- **CoreWeave Dalton 1 &amp; 2**: NO₂ for 2021, +19.3% over background
+- **CoreWeave Dalton 1 &amp; 2**: NO₂ for 2022, +17.9% over background
+- **CoreWeave Dalton 1 &amp; 2**: NO₂ for 2023, +17.0% over background
+- **CoreWeave Dalton 1 &amp; 2**: NO₂ for 2024, +11.9% over background
+- **CoreWeave Dalton 1 &amp; 2**: NO₂ for 2025, +17.0% over background
+- **CoreWeave Denton TX**: NO₂ for 2019, +4.1% over background
+- **CoreWeave Denton TX**: NO₂ for 2020, +7.9% over background
+- **CoreWeave Denton TX**: NO₂ for 2021, +2.9% over background
+- **CoreWeave Denton TX**: NO₂ for 2022, +9.1% over background
+- **CoreWeave Denton TX**: NO₂ for 2023, +9.2% over background
+- **CoreWeave Denton TX**: NO₂ for 2024, +3.8% over background
+- **CoreWeave Denton TX**: NO₂ for 2025, +5.1% over background
+- **CoreWeave Ellendale ND**: NO₂ for 2019, +1.7% over background
+- **CoreWeave Ellendale ND**: NO₂ for 2020, +4.0% over background
+- **CoreWeave Ellendale ND**: NO₂ for 2021, +1.8% over background
+- **CoreWeave Ellendale ND**: NO₂ for 2022, -0.6% over background
+- **CoreWeave Ellendale ND**: NO₂ for 2023, -0.3% over background
+- **CoreWeave Ellendale ND**: NO₂ for 2024, +1.3% over background
+- **CoreWeave Ellendale ND**: NO₂ for 2025, +1.9% over background
+- **Coreweave Helios**: NO₂ for 2019, -5.0% over background
+- **Coreweave Helios**: NO₂ for 2020, +0.2% over background
+- **Coreweave Helios**: NO₂ for 2021, -0.9% over background
+- **Coreweave Helios**: NO₂ for 2022, -1.5% over background
+- **Coreweave Helios**: NO₂ for 2023, -4.5% over background
+- **Coreweave Helios**: NO₂ for 2024, -4.9% over background
+- **Coreweave Helios**: NO₂ for 2025, -2.7% over background
+- **CoreWeave Lancaster Greenfield site**: NO₂ for 2019, +14.4% over background
+- **CoreWeave Lancaster Greenfield site**: NO₂ for 2020, +13.2% over background
+- **CoreWeave Lancaster Greenfield site**: NO₂ for 2021, +7.9% over background
+- **CoreWeave Lancaster Greenfield site**: NO₂ for 2022, +9.8% over background
+- **CoreWeave Lancaster Greenfield site**: NO₂ for 2023, +10.1% over background
+- **CoreWeave Lancaster Greenfield site**: NO₂ for 2024, +8.9% over background
+- **CoreWeave Lancaster Greenfield site**: NO₂ for 2025, +13.2% over background
+- **CoreWeave Marble NC**: NO₂ for 2019, -4.8% over background
+- **CoreWeave Marble NC**: NO₂ for 2020, -7.3% over background
+- **CoreWeave Marble NC**: NO₂ for 2021, +0.7% over background
+- **CoreWeave Marble NC**: NO₂ for 2022, +0.8% over background
+- **CoreWeave Marble NC**: NO₂ for 2023, -11.2% over background
+- **CoreWeave Marble NC**: NO₂ for 2024, -5.5% over background
+- **CoreWeave Marble NC**: NO₂ for 2025, -4.7% over background
+- **CoreWeave Muskogee OK**: NO₂ for 2019, +7.2% over background
+- **CoreWeave Muskogee OK**: NO₂ for 2020, +7.6% over background
+- **CoreWeave Muskogee OK**: NO₂ for 2021, +4.2% over background
+- **CoreWeave Muskogee OK**: NO₂ for 2022, +4.8% over background
+- **CoreWeave Muskogee OK**: NO₂ for 2023, +4.5% over background
+- **CoreWeave Muskogee OK**: NO₂ for 2024, +7.0% over background
+- **CoreWeave Muskogee OK**: NO₂ for 2025, +7.4% over background
+- **Crusoe Abilene Expansion**: NO₂ for 2019, +22.9% over background
+- **Crusoe Abilene Expansion**: NO₂ for 2020, +20.4% over background
+- **Crusoe Abilene Expansion**: NO₂ for 2021, +22.0% over background
+- **Crusoe Abilene Expansion**: NO₂ for 2022, +18.3% over background
+- **Crusoe Abilene Expansion**: NO₂ for 2023, +18.7% over background
+- **Crusoe Abilene Expansion**: NO₂ for 2024, +18.6% over background
+- **Crusoe Abilene Expansion**: NO₂ for 2025, +21.1% over background
+- **Goodnight**: NO₂ for 2019, -5.9% over background
+- **Goodnight**: NO₂ for 2020, -4.1% over background
+- **Goodnight**: NO₂ for 2021, -7.1% over background
+- **Goodnight**: NO₂ for 2022, -2.5% over background
+- **Goodnight**: NO₂ for 2023, -1.1% over background
+- **Goodnight**: NO₂ for 2024, -3.1% over background
+- **Goodnight**: NO₂ for 2025, +2.6% over background
+- **Google Arcola**: NO₂ for 2019, +11.9% over background
+- **Google Arcola**: NO₂ for 2020, +4.3% over background
+- **Google Arcola**: NO₂ for 2021, +10.8% over background
+- **Google Arcola**: NO₂ for 2022, +14.9% over background
+- **Google Arcola**: NO₂ for 2023, +13.7% over background
+- **Google Arcola**: NO₂ for 2024, +12.7% over background
+- **Google Arcola**: NO₂ for 2025, +14.4% over background
+- **Google Bristow**: NO₂ for 2019, +5.2% over background
+- **Google Bristow**: NO₂ for 2020, +6.6% over background
+- **Google Bristow**: NO₂ for 2021, +7.9% over background
+- **Google Bristow**: NO₂ for 2022, +9.6% over background
+- **Google Bristow**: NO₂ for 2023, +13.2% over background
+- **Google Bristow**: NO₂ for 2024, +13.1% over background
+- **Google Bristow**: NO₂ for 2025, +13.1% over background
+- **Google Cedar Rapids**: NO₂ for 2019, +23.4% over background
+- **Google Cedar Rapids**: NO₂ for 2020, +18.0% over background
+- **Google Cedar Rapids**: NO₂ for 2021, +22.8% over background
+- **Google Cedar Rapids**: NO₂ for 2022, +19.4% over background
+- **Google Cedar Rapids**: NO₂ for 2023, +15.3% over background
+- **Google Cedar Rapids**: NO₂ for 2024, +15.1% over background
+- **Google Cedar Rapids**: NO₂ for 2025, +25.6% over background
+- **Google Columbus**: NO₂ for 2019, +21.0% over background
+- **Google Columbus**: NO₂ for 2020, +18.0% over background
+- **Google Columbus**: NO₂ for 2021, +12.0% over background
+- **Google Columbus**: NO₂ for 2022, +15.6% over background
+- **Google Columbus**: NO₂ for 2023, +18.2% over background
+- **Google Columbus**: NO₂ for 2024, +19.7% over background
+- **Google Columbus**: NO₂ for 2025, +21.9% over background
+- **Google Council Bluffs (East)**: NO₂ for 2019, +27.3% over background
+- **Google Council Bluffs (East)**: NO₂ for 2020, +23.2% over background
+- **Google Council Bluffs (East)**: NO₂ for 2021, +15.2% over background
+- **Google Council Bluffs (East)**: NO₂ for 2022, +27.5% over background
+- **Google Council Bluffs (East)**: NO₂ for 2023, +23.6% over background
+- **Google Council Bluffs (East)**: NO₂ for 2024, +19.2% over background
+- **Google Council Bluffs (East)**: NO₂ for 2025, +20.7% over background
+- **Google Fort Wayne**: NO₂ for 2019, +6.5% over background
+- **Google Fort Wayne**: NO₂ for 2020, +4.7% over background
+- **Google Fort Wayne**: NO₂ for 2021, +6.0% over background
+- **Google Fort Wayne**: NO₂ for 2022, +6.6% over background
+- **Google Fort Wayne**: NO₂ for 2023, +5.7% over background
+- **Google Fort Wayne**: NO₂ for 2024, +9.5% over background
+- **Google Fort Wayne**: NO₂ for 2025, +7.8% over background
+- **Google Kansas City East**: NO₂ for 2019, +33.4% over background
+- **Google Kansas City East**: NO₂ for 2020, +26.9% over background
+- **Google Kansas City East**: NO₂ for 2021, +34.1% over background
+- **Google Kansas City East**: NO₂ for 2022, +31.1% over background
+- **Google Kansas City East**: NO₂ for 2023, +32.7% over background
+- **Google Kansas City East**: NO₂ for 2024, +25.3% over background
+- **Google Kansas City East**: NO₂ for 2025, +37.5% over background
+- **Google Lancaster**: NO₂ for 2019, +4.2% over background
+- **Google Lancaster**: NO₂ for 2020, +0.4% over background
+- **Google Lancaster**: NO₂ for 2021, +7.7% over background
+- **Google Lancaster**: NO₂ for 2022, +1.7% over background
+- **Google Lancaster**: NO₂ for 2023, -2.1% over background
+- **Google Lancaster**: NO₂ for 2024, +2.7% over background
+- **Google Lancaster**: NO₂ for 2025, +6.2% over background
+- **Google Lincoln**: NO₂ for 2019, +17.8% over background
+- **Google Lincoln**: NO₂ for 2020, +13.7% over background
+- **Google Lincoln**: NO₂ for 2021, +15.9% over background
+- **Google Lincoln**: NO₂ for 2022, +12.3% over background
+- **Google Lincoln**: NO₂ for 2023, +14.6% over background
+- **Google Lincoln**: NO₂ for 2024, +14.7% over background
+- **Google Lincoln**: NO₂ for 2025, +14.2% over background
+- **Google Mesa**: NO₂ for 2019, +20.5% over background
+- **Google Mesa**: NO₂ for 2020, +17.3% over background
+- **Google Mesa**: NO₂ for 2021, +15.8% over background
+- **Google Mesa**: NO₂ for 2022, +17.1% over background
+- **Google Mesa**: NO₂ for 2023, +18.1% over background
+- **Google Mesa**: NO₂ for 2024, +19.9% over background
+- **Google Mesa**: NO₂ for 2025, +16.1% over background
+- **Google Midlothian**: NO₂ for 2019, +8.4% over background
+- **Google Midlothian**: NO₂ for 2020, +8.3% over background
+- **Google Midlothian**: NO₂ for 2021, +8.9% over background
+- **Google Midlothian**: NO₂ for 2022, +11.8% over background
+- **Google Midlothian**: NO₂ for 2023, +13.1% over background
+- **Google Midlothian**: NO₂ for 2024, +10.5% over background
+- **Google Midlothian**: NO₂ for 2025, +12.0% over background
+- **Google New Albany**: NO₂ for 2019, -2.3% over background
+- **Google New Albany**: NO₂ for 2020, -0.4% over background
+- **Google New Albany**: NO₂ for 2021, +1.6% over background
+- **Google New Albany**: NO₂ for 2022, -3.2% over background
+- **Google New Albany**: NO₂ for 2023, +3.4% over background
+- **Google New Albany**: NO₂ for 2024, +3.8% over background
+- **Google New Albany**: NO₂ for 2025, +5.8% over background
+- **Google Omaha**: NO₂ for 2019, +11.7% over background
+- **Google Omaha**: NO₂ for 2020, +1.5% over background
+- **Google Omaha**: NO₂ for 2021, +7.7% over background
+- **Google Omaha**: NO₂ for 2022, +0.9% over background
+- **Google Omaha**: NO₂ for 2023, +6.0% over background
+- **Google Omaha**: NO₂ for 2024, +0.9% over background
+- **Google Omaha**: NO₂ for 2025, +4.6% over background
+- **Google Papillion**: NO₂ for 2019, +1.6% over background
+- **Google Papillion**: NO₂ for 2020, +3.2% over background
+- **Google Papillion**: NO₂ for 2021, +7.9% over background
+- **Google Papillion**: NO₂ for 2022, +3.0% over background
+- **Google Papillion**: NO₂ for 2023, +3.6% over background
+- **Google Papillion**: NO₂ for 2024, +3.2% over background
+- **Google Papillion**: NO₂ for 2025, +0.6% over background
+- **Google Pryor (North)**: NO₂ for 2019, +14.8% over background
+- **Google Pryor (North)**: NO₂ for 2020, +9.2% over background
+- **Google Pryor (North)**: NO₂ for 2021, +15.1% over background
+- **Google Pryor (North)**: NO₂ for 2022, +13.5% over background
+- **Google Pryor (North)**: NO₂ for 2023, +15.9% over background
+- **Google Pryor (North)**: NO₂ for 2024, +12.3% over background
+- **Google Pryor (North)**: NO₂ for 2025, +10.8% over background
+- **Google Red Oak**: NO₂ for 2019, -1.7% over background
+- **Google Red Oak**: NO₂ for 2020, -3.1% over background
+- **Google Red Oak**: NO₂ for 2021, -0.3% over background
+- **Google Red Oak**: NO₂ for 2022, -2.2% over background
+- **Google Red Oak**: NO₂ for 2023, +0.1% over background
+- **Google Red Oak**: NO₂ for 2024, -2.0% over background
+- **Google Red Oak**: NO₂ for 2025, +1.1% over background
+- **Google Storey County**: NO₂ for 2019, -12.2% over background
+- **Google Storey County**: NO₂ for 2020, -12.5% over background
+- **Google Storey County**: NO₂ for 2021, -11.6% over background
+- **Google Storey County**: NO₂ for 2022, -11.0% over background
+- **Google Storey County**: NO₂ for 2023, -10.5% over background
+- **Google Storey County**: NO₂ for 2024, -5.6% over background
+- **Google Storey County**: NO₂ for 2025, -5.0% over background
+- **Google The Dalles**: NO₂ for 2019, +30.5% over background
+- **Google The Dalles**: NO₂ for 2020, +28.0% over background
+- **Google The Dalles**: NO₂ for 2021, +21.1% over background
+- **Google The Dalles**: NO₂ for 2022, +24.2% over background
+- **Google The Dalles**: NO₂ for 2023, +22.0% over background
+- **Google The Dalles**: NO₂ for 2024, +23.5% over background
+- **Google The Dalles**: NO₂ for 2025, +29.5% over background
+- **Meta Aiken**: NO₂ for 2019, +3.1% over background
+- **Meta Aiken**: NO₂ for 2020, +0.6% over background
+- **Meta Aiken**: NO₂ for 2021, +2.3% over background
+- **Meta Aiken**: NO₂ for 2022, +0.0% over background
+- **Meta Aiken**: NO₂ for 2023, +3.4% over background
+- **Meta Aiken**: NO₂ for 2024, +6.8% over background
+- **Meta Aiken**: NO₂ for 2025, +6.7% over background
+- **Meta Bowling Green**: NO₂ for 2019, -3.9% over background
+- **Meta Bowling Green**: NO₂ for 2020, -3.7% over background
+- **Meta Bowling Green**: NO₂ for 2021, -1.7% over background
+- **Meta Bowling Green**: NO₂ for 2022, -1.8% over background
+- **Meta Bowling Green**: NO₂ for 2023, -0.9% over background
+- **Meta Bowling Green**: NO₂ for 2024, +0.5% over background
+- **Meta Bowling Green**: NO₂ for 2025, +1.8% over background
+- **Meta Cheyenne**: NO₂ for 2019, +15.6% over background
+- **Meta Cheyenne**: NO₂ for 2020, +18.0% over background
+- **Meta Cheyenne**: NO₂ for 2021, +20.7% over background
+- **Meta Cheyenne**: NO₂ for 2022, +17.3% over background
+- **Meta Cheyenne**: NO₂ for 2023, +16.1% over background
+- **Meta Cheyenne**: NO₂ for 2024, +19.2% over background
+- **Meta Cheyenne**: NO₂ for 2025, +11.8% over background
+- **Meta Eagle Mountain**: NO₂ for 2019, -13.8% over background
+- **Meta Eagle Mountain**: NO₂ for 2020, -4.6% over background
+- **Meta Eagle Mountain**: NO₂ for 2021, -4.4% over background
+- **Meta Eagle Mountain**: NO₂ for 2022, -6.7% over background
+- **Meta Eagle Mountain**: NO₂ for 2023, -13.8% over background
+- **Meta Eagle Mountain**: NO₂ for 2024, -3.3% over background
+- **Meta Eagle Mountain**: NO₂ for 2025, -10.0% over background
+- **Meta Gallatin**: NO₂ for 2019, +2.8% over background
+- **Meta Gallatin**: NO₂ for 2020, +4.8% over background
+- **Meta Gallatin**: NO₂ for 2021, +12.3% over background
+- **Meta Gallatin**: NO₂ for 2022, +7.2% over background
+- **Meta Gallatin**: NO₂ for 2023, +3.7% over background
+- **Meta Gallatin**: NO₂ for 2024, +7.1% over background
+- **Meta Gallatin**: NO₂ for 2025, +4.2% over background
+- **Meta Huntsville**: NO₂ for 2019, +3.5% over background
+- **Meta Huntsville**: NO₂ for 2020, +4.2% over background
+- **Meta Huntsville**: NO₂ for 2021, +2.4% over background
+- **Meta Huntsville**: NO₂ for 2022, +4.4% over background
+- **Meta Huntsville**: NO₂ for 2023, +1.3% over background
+- **Meta Huntsville**: NO₂ for 2024, +8.2% over background
+- **Meta Huntsville**: NO₂ for 2025, -1.3% over background
+- **Meta Hyperion**: NO₂ for 2019, +1.0% over background
+- **Meta Hyperion**: NO₂ for 2020, +1.3% over background
+- **Meta Hyperion**: NO₂ for 2021, +1.3% over background
+- **Meta Hyperion**: NO₂ for 2022, +0.2% over background
+- **Meta Hyperion**: NO₂ for 2023, +0.2% over background
+- **Meta Hyperion**: NO₂ for 2024, +1.6% over background
+- **Meta Hyperion**: NO₂ for 2025, +4.3% over background
+- **Meta Jeffersonville**: NO₂ for 2019, +8.2% over background
+- **Meta Jeffersonville**: NO₂ for 2020, +11.1% over background
+- **Meta Jeffersonville**: NO₂ for 2021, +14.5% over background
+- **Meta Jeffersonville**: NO₂ for 2022, +11.9% over background
+- **Meta Jeffersonville**: NO₂ for 2023, +15.6% over background
+- **Meta Jeffersonville**: NO₂ for 2024, +13.7% over background
+- **Meta Jeffersonville**: NO₂ for 2025, +7.7% over background
+- **Meta Kuna**: NO₂ for 2019, +2.6% over background
+- **Meta Kuna**: NO₂ for 2020, +5.2% over background
+- **Meta Kuna**: NO₂ for 2021, +6.5% over background
+- **Meta Kuna**: NO₂ for 2022, +9.2% over background
+- **Meta Kuna**: NO₂ for 2023, +3.5% over background
+- **Meta Kuna**: NO₂ for 2024, +2.8% over background
+- **Meta Kuna**: NO₂ for 2025, +8.3% over background
+- **Meta Los Lunas**: NO₂ for 2019, +13.5% over background
+- **Meta Los Lunas**: NO₂ for 2020, +15.9% over background
+- **Meta Los Lunas**: NO₂ for 2021, +15.2% over background
+- **Meta Los Lunas**: NO₂ for 2022, +15.7% over background
+- **Meta Los Lunas**: NO₂ for 2023, +15.7% over background
+- **Meta Los Lunas**: NO₂ for 2024, +12.2% over background
+- **Meta Los Lunas**: NO₂ for 2025, +15.6% over background
+- **Meta Montgomery**: NO₂ for 2019, +6.1% over background
+- **Meta Montgomery**: NO₂ for 2020, +7.2% over background
+- **Meta Montgomery**: NO₂ for 2021, +5.8% over background
+- **Meta Montgomery**: NO₂ for 2022, +4.4% over background
+- **Meta Montgomery**: NO₂ for 2023, +2.4% over background
+- **Meta Montgomery**: NO₂ for 2024, +7.8% over background
+- **Meta Montgomery**: NO₂ for 2025, +5.4% over background
+- **Meta Prometheus**: NO₂ for 2019, -5.6% over background
+- **Meta Prometheus**: NO₂ for 2020, -0.9% over background
+- **Meta Prometheus**: NO₂ for 2021, +1.2% over background
+- **Meta Prometheus**: NO₂ for 2022, +1.8% over background
+- **Meta Prometheus**: NO₂ for 2023, +6.2% over background
+- **Meta Prometheus**: NO₂ for 2024, +7.3% over background
+- **Meta Prometheus**: NO₂ for 2025, +8.5% over background
+- **Meta-QTS Hillsboro 2**: NO₂ for 2019, +21.4% over background
+- **Meta-QTS Hillsboro 2**: NO₂ for 2020, +16.7% over background
+- **Meta-QTS Hillsboro 2**: NO₂ for 2021, +11.6% over background
+- **Meta-QTS Hillsboro 2**: NO₂ for 2022, +12.1% over background
+- **Meta-QTS Hillsboro 2**: NO₂ for 2023, +20.2% over background
+- **Meta-QTS Hillsboro 2**: NO₂ for 2024, +17.0% over background
+- **Meta-QTS Hillsboro 2**: NO₂ for 2025, +15.9% over background
+- **Meta Rosemount**: NO₂ for 2019, +8.4% over background
+- **Meta Rosemount**: NO₂ for 2020, +15.5% over background
+- **Meta Rosemount**: NO₂ for 2021, +15.6% over background
+- **Meta Rosemount**: NO₂ for 2022, +14.5% over background
+- **Meta Rosemount**: NO₂ for 2023, +10.9% over background
+- **Meta Rosemount**: NO₂ for 2024, +10.6% over background
+- **Meta Rosemount**: NO₂ for 2025, +12.3% over background
+- **Meta Sarpy**: NO₂ for 2019, -1.7% over background
+- **Meta Sarpy**: NO₂ for 2020, -0.1% over background
+- **Meta Sarpy**: NO₂ for 2021, +5.8% over background
+- **Meta Sarpy**: NO₂ for 2022, -1.1% over background
+- **Meta Sarpy**: NO₂ for 2023, -0.8% over background
+- **Meta Sarpy**: NO₂ for 2024, -0.8% over background
+- **Meta Sarpy**: NO₂ for 2025, -2.3% over background
+- **Meta Temple**: NO₂ for 2019, +21.1% over background
+- **Meta Temple**: NO₂ for 2020, +17.0% over background
+- **Meta Temple**: NO₂ for 2021, +17.0% over background
+- **Meta Temple**: NO₂ for 2022, +17.6% over background
+- **Meta Temple**: NO₂ for 2023, +22.0% over background
+- **Meta Temple**: NO₂ for 2024, +19.0% over background
+- **Meta Temple**: NO₂ for 2025, +13.2% over background
+- **Microsoft Fairwater Atlanta**: NO₂ for 2019, -10.5% over background
+- **Microsoft Fairwater Atlanta**: NO₂ for 2020, -5.8% over background
+- **Microsoft Fairwater Atlanta**: NO₂ for 2021, -5.2% over background
+- **Microsoft Fairwater Atlanta**: NO₂ for 2022, -5.3% over background
+- **Microsoft Fairwater Atlanta**: NO₂ for 2023, -5.7% over background
+- **Microsoft Fairwater Atlanta**: NO₂ for 2024, -2.9% over background
+- **Microsoft Fairwater Atlanta**: NO₂ for 2025, -5.0% over background
+- **Microsoft Fairwater Wisconsin**: NO₂ for 2019, +1.3% over background
+- **Microsoft Fairwater Wisconsin**: NO₂ for 2020, -1.3% over background
+- **Microsoft Fairwater Wisconsin**: NO₂ for 2021, +1.3% over background
+- **Microsoft Fairwater Wisconsin**: NO₂ for 2022, +4.2% over background
+- **Microsoft Fairwater Wisconsin**: NO₂ for 2023, -3.6% over background
+- **Microsoft Fairwater Wisconsin**: NO₂ for 2024, -2.1% over background
+- **Microsoft Fairwater Wisconsin**: NO₂ for 2025, -5.5% over background
+- **Microsoft Goodyear**: NO₂ for 2019, +11.9% over background
+- **Microsoft Goodyear**: NO₂ for 2020, +6.4% over background
+- **Microsoft Goodyear**: NO₂ for 2021, +9.8% over background
+- **Microsoft Goodyear**: NO₂ for 2022, +14.4% over background
+- **Microsoft Goodyear**: NO₂ for 2023, +11.7% over background
+- **Microsoft Goodyear**: NO₂ for 2024, +12.6% over background
+- **Microsoft Goodyear**: NO₂ for 2025, +10.2% over background
+- **Microsoft-Nebius New Jersey**: NO₂ for 2019, +2.5% over background
+- **Microsoft-Nebius New Jersey**: NO₂ for 2020, +4.6% over background
+- **Microsoft-Nebius New Jersey**: NO₂ for 2021, +5.9% over background
+- **Microsoft-Nebius New Jersey**: NO₂ for 2022, +5.2% over background
+- **Microsoft-Nebius New Jersey**: NO₂ for 2023, +5.9% over background
+- **Microsoft-Nebius New Jersey**: NO₂ for 2024, +4.1% over background
+- **Microsoft-Nebius New Jersey**: NO₂ for 2025, +1.4% over background
+- **Microsoft Project Osmium**: NO₂ for 2019, -2.7% over background
+- **Microsoft Project Osmium**: NO₂ for 2020, +0.1% over background
+- **Microsoft Project Osmium**: NO₂ for 2021, +2.8% over background
+- **Microsoft Project Osmium**: NO₂ for 2022, +0.5% over background
+- **Microsoft Project Osmium**: NO₂ for 2023, +0.8% over background
+- **Microsoft Project Osmium**: NO₂ for 2024, +6.9% over background
+- **Microsoft Project Osmium**: NO₂ for 2025, +3.9% over background
+- **Microsoft SAT14**: NO₂ for 2019, +14.1% over background
+- **Microsoft SAT14**: NO₂ for 2020, +11.9% over background
+- **Microsoft SAT14**: NO₂ for 2021, +16.2% over background
+- **Microsoft SAT14**: NO₂ for 2022, +11.4% over background
+- **Microsoft SAT14**: NO₂ for 2023, +16.7% over background
+- **Microsoft SAT14**: NO₂ for 2024, +12.9% over background
+- **Microsoft SAT14**: NO₂ for 2025, +16.7% over background
+- **Microsoft SAT40**: NO₂ for 2019, -4.9% over background
+- **Microsoft SAT40**: NO₂ for 2020, +0.1% over background
+- **Microsoft SAT40**: NO₂ for 2021, -2.9% over background
+- **Microsoft SAT40**: NO₂ for 2022, -4.1% over background
+- **Microsoft SAT40**: NO₂ for 2023, +1.7% over background
+- **Microsoft SAT40**: NO₂ for 2024, -1.7% over background
+- **Microsoft SAT40**: NO₂ for 2025, +0.2% over background
+- **OpenAI Stargate Abilene**: NO₂ for 2019, +20.8% over background
+- **OpenAI Stargate Abilene**: NO₂ for 2020, +18.3% over background
+- **OpenAI Stargate Abilene**: NO₂ for 2021, +20.5% over background
+- **OpenAI Stargate Abilene**: NO₂ for 2022, +16.5% over background
+- **OpenAI Stargate Abilene**: NO₂ for 2023, +17.0% over background
+- **OpenAI Stargate Abilene**: NO₂ for 2024, +16.9% over background
+- **OpenAI Stargate Abilene**: NO₂ for 2025, +20.6% over background
+- **OpenAI Stargate Lordstown**: NO₂ for 2019, +2.3% over background
+- **OpenAI Stargate Lordstown**: NO₂ for 2020, +5.1% over background
+- **OpenAI Stargate Lordstown**: NO₂ for 2021, +3.8% over background
+- **OpenAI Stargate Lordstown**: NO₂ for 2022, +7.6% over background
+- **OpenAI Stargate Lordstown**: NO₂ for 2023, +12.3% over background
+- **OpenAI Stargate Lordstown**: NO₂ for 2024, +8.8% over background
+- **OpenAI Stargate Lordstown**: NO₂ for 2025, +8.9% over background
+- **OpenAI Stargate Michigan**: NO₂ for 2019, -2.7% over background
+- **OpenAI Stargate Michigan**: NO₂ for 2020, -2.1% over background
+- **OpenAI Stargate Michigan**: NO₂ for 2021, -10.4% over background
+- **OpenAI Stargate Michigan**: NO₂ for 2022, -5.1% over background
+- **OpenAI Stargate Michigan**: NO₂ for 2023, -2.1% over background
+- **OpenAI Stargate Michigan**: NO₂ for 2024, -4.1% over background
+- **OpenAI Stargate Michigan**: NO₂ for 2025, -4.8% over background
+- **OpenAI Stargate Milam**: NO₂ for 2019, -0.0% over background
+- **OpenAI Stargate Milam**: NO₂ for 2020, -5.0% over background
+- **OpenAI Stargate Milam**: NO₂ for 2021, -2.8% over background
+- **OpenAI Stargate Milam**: NO₂ for 2022, -1.1% over background
+- **OpenAI Stargate Milam**: NO₂ for 2023, -5.4% over background
+- **OpenAI Stargate Milam**: NO₂ for 2024, -1.5% over background
+- **OpenAI Stargate Milam**: NO₂ for 2025, -3.6% over background
+- **OpenAI Stargate New Mexico**: NO₂ for 2019, -2.4% over background
+- **OpenAI Stargate New Mexico**: NO₂ for 2020, -1.8% over background
+- **OpenAI Stargate New Mexico**: NO₂ for 2021, -5.2% over background
+- **OpenAI Stargate New Mexico**: NO₂ for 2022, +2.2% over background
+- **OpenAI Stargate New Mexico**: NO₂ for 2023, -1.5% over background
+- **OpenAI Stargate New Mexico**: NO₂ for 2024, -3.0% over background
+- **OpenAI Stargate New Mexico**: NO₂ for 2025, -3.8% over background
+- **OpenAI Stargate Shackelford**: NO₂ for 2019, +1.2% over background
+- **OpenAI Stargate Shackelford**: NO₂ for 2020, -2.3% over background
+- **OpenAI Stargate Shackelford**: NO₂ for 2021, -4.0% over background
+- **OpenAI Stargate Shackelford**: NO₂ for 2022, -1.2% over background
+- **OpenAI Stargate Shackelford**: NO₂ for 2023, -2.7% over background
+- **OpenAI Stargate Shackelford**: NO₂ for 2024, +0.4% over background
+- **OpenAI Stargate Shackelford**: NO₂ for 2025, -0.4% over background
+- **OpenAI Stargate Wisconsin**: NO₂ for 2019, +5.6% over background
+- **OpenAI Stargate Wisconsin**: NO₂ for 2020, +6.0% over background
+- **OpenAI Stargate Wisconsin**: NO₂ for 2021, +4.6% over background
+- **OpenAI Stargate Wisconsin**: NO₂ for 2022, +2.0% over background
+- **OpenAI Stargate Wisconsin**: NO₂ for 2023, +1.0% over background
+- **OpenAI Stargate Wisconsin**: NO₂ for 2024, -3.9% over background
+- **OpenAI Stargate Wisconsin**: NO₂ for 2025, -9.8% over background
+- **QTS Cedar Rapids**: NO₂ for 2019, +15.8% over background
+- **QTS Cedar Rapids**: NO₂ for 2020, +12.5% over background
+- **QTS Cedar Rapids**: NO₂ for 2021, +16.8% over background
+- **QTS Cedar Rapids**: NO₂ for 2022, +13.1% over background
+- **QTS Cedar Rapids**: NO₂ for 2023, +10.9% over background
+- **QTS Cedar Rapids**: NO₂ for 2024, +9.3% over background
+- **QTS Cedar Rapids**: NO₂ for 2025, +19.3% over background
+- **QTS Eagle Mountain**: NO₂ for 2019, -13.9% over background
+- **QTS Eagle Mountain**: NO₂ for 2020, -4.5% over background
+- **QTS Eagle Mountain**: NO₂ for 2021, -3.3% over background
+- **QTS Eagle Mountain**: NO₂ for 2022, -5.6% over background
+- **QTS Eagle Mountain**: NO₂ for 2023, -12.5% over background
+- **QTS Eagle Mountain**: NO₂ for 2024, -2.4% over background
+- **QTS Eagle Mountain**: NO₂ for 2025, -9.3% over background
+- **QTS Richmond 1**: NO₂ for 2019, +4.0% over background
+- **QTS Richmond 1**: NO₂ for 2020, +0.1% over background
+- **QTS Richmond 1**: NO₂ for 2021, +3.0% over background
+- **QTS Richmond 1**: NO₂ for 2022, +0.4% over background
+- **QTS Richmond 1**: NO₂ for 2023, +5.4% over background
+- **QTS Richmond 1**: NO₂ for 2024, +2.9% over background
+- **QTS Richmond 1**: NO₂ for 2025, +5.5% over background
+- **QTS Richmond 2**: NO₂ for 2019, +3.7% over background
+- **QTS Richmond 2**: NO₂ for 2020, +0.2% over background
+- **QTS Richmond 2**: NO₂ for 2021, +2.6% over background
+- **QTS Richmond 2**: NO₂ for 2022, +0.1% over background
+- **QTS Richmond 2**: NO₂ for 2023, +5.2% over background
+- **QTS Richmond 2**: NO₂ for 2024, +2.7% over background
+- **QTS Richmond 2**: NO₂ for 2025, +5.2% over background
+- **QTS Richmond 3**: NO₂ for 2019, +3.9% over background
+- **QTS Richmond 3**: NO₂ for 2020, +0.0% over background
+- **QTS Richmond 3**: NO₂ for 2021, +2.8% over background
+- **QTS Richmond 3**: NO₂ for 2022, +0.7% over background
+- **QTS Richmond 3**: NO₂ for 2023, +4.8% over background
+- **QTS Richmond 3**: NO₂ for 2024, +1.8% over background
+- **QTS Richmond 3**: NO₂ for 2025, +4.4% over background
+- **STACK Infrastructure NVA02**: NO₂ for 2019, +6.1% over background
+- **STACK Infrastructure NVA02**: NO₂ for 2020, +6.3% over background
+- **STACK Infrastructure NVA02**: NO₂ for 2021, +7.9% over background
+- **STACK Infrastructure NVA02**: NO₂ for 2022, +6.8% over background
+- **STACK Infrastructure NVA02**: NO₂ for 2023, +15.2% over background
+- **STACK Infrastructure NVA02**: NO₂ for 2024, +9.5% over background
+- **STACK Infrastructure NVA02**: NO₂ for 2025, +7.8% over background
+- **Stream Phoenix**: NO₂ for 2019, +13.3% over background
+- **Stream Phoenix**: NO₂ for 2020, +7.2% over background
+- **Stream Phoenix**: NO₂ for 2021, +10.7% over background
+- **Stream Phoenix**: NO₂ for 2022, +15.5% over background
+- **Stream Phoenix**: NO₂ for 2023, +12.5% over background
+- **Stream Phoenix**: NO₂ for 2024, +13.7% over background
+- **Stream Phoenix**: NO₂ for 2025, +11.2% over background
+- **Vantage TX1**: NO₂ for 2019, -4.2% over background
+- **Vantage TX1**: NO₂ for 2020, +1.4% over background
+- **Vantage TX1**: NO₂ for 2021, -1.9% over background
+- **Vantage TX1**: NO₂ for 2022, -3.0% over background
+- **Vantage TX1**: NO₂ for 2023, +2.4% over background
+- **Vantage TX1**: NO₂ for 2024, +0.1% over background
+- **Vantage TX1**: NO₂ for 2025, +2.3% over background
+- **xAI QTS Atlanta**: NO₂ for 2019, +33.0% over background
+- **xAI QTS Atlanta**: NO₂ for 2020, +27.7% over background
+- **xAI QTS Atlanta**: NO₂ for 2021, +35.4% over background
+- **xAI QTS Atlanta**: NO₂ for 2022, +30.1% over background
+- **xAI QTS Atlanta**: NO₂ for 2023, +34.3% over background
+- **xAI QTS Atlanta**: NO₂ for 2024, +27.2% over background
+- **xAI QTS Atlanta**: NO₂ for 2025, +28.2% over background
 
-### Scalers
-
-- **Microsoft** scorecard enters at **#1**
-- **Meta** scorecard enters at **#2**
-- **SpaceX / xAI** scorecard enters at **#3**
-- **OpenAI** scorecard enters at **#4**
-- **Anthropic** scorecard enters at **#5**
-- **Oracle** scorecard enters at **#6**
-- **Alphabet** scorecard enters at **#7**
-- **Amazon** scorecard enters at **#8**
-- **CoreWeave** scorecard enters at **#9**
-
-**Totals:** 109 campuses (+109), 11.80 GW operational (+11.80), 16.17M H100e (+16.17M)
+**Totals:** 109 campuses (+0), 11.80 GW operational (+0.00), 16.17M H100e (+0.00M)
 
 Basis marks: cited (no mark), `**` inferred by Epoch, `†` observed (usually imagery).
 </description>
