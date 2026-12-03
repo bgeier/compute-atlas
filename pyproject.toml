@@ -15,8 +15,8 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/bgeier/compute-atlas"
-Repository = "https://github.com/bgeier/compute-atlas"
+Homepage = "https://github.com/bgeier/compute-frontier"
+Repository = "https://github.com/bgeier/compute-frontier"
 
 [tool.uv]
 package = false
