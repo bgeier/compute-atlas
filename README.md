@@ -1,8 +1,8 @@
-# Compute Atlas
+# Compute Frontier
 
 **Where is the world's AI compute, who is building it, and is it actually getting built?**
 
-Compute Atlas is a map and monitor of the AI data center build-out. It puts every known AI campus
+Compute Frontier is a map and monitor of the AI data center build-out. It puts every known AI campus
 on one globe, gives each a dossier with sources, and refreshes itself every week, with a change log
 of what moved since the last run.
 
