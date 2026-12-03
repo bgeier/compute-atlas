@@ -86,8 +86,8 @@ const footer = (siteUrl, credit) => [
 function campusCard(s, dots, siteUrl) {
   const L = 64, TW = 600;
   const pipeline = s.source === 'pipeline';
-  const out = [text(L, 92, 'COMPUTE ATLAS', { size: 22, fill: INK2, bold: true, spacing: 4 }),
-               text(L, 124, pipeline ? 'Pipeline project · researched by Compute Atlas from public sources' : 'AI campus · data: Epoch AI (CC BY 4.0)', { size: 20, fill: DIM })];
+  const out = [text(L, 92, 'COMPUTE FRONTIER', { size: 22, fill: INK2, bold: true, spacing: 4 }),
+               text(L, 124, pipeline ? 'Pipeline project · researched by Compute Frontier from public sources' : 'AI campus · data: Epoch AI (CC BY 4.0)', { size: 20, fill: DIM })];
   // The name: as large as fits in two lines (three at the smallest size).
   let size = 64, lines = wrap(s.name, size, TW, true);
   for (const z of [64, 56, 48, 42]) {
@@ -128,7 +128,7 @@ function campusCard(s, dots, siteUrl) {
 function defaultCard(sites, dots, siteUrl) {
   const epoch = sites.filter((s) => s.source === 'epoch');
   const gw = epoch.reduce((a, s) => a + (s.status === 'operational' && s.power_mw > 0 ? s.power_mw : 0), 0) / 1000;
-  const out = [text(64, 150, 'COMPUTE ATLAS', { size: 64, bold: true, spacing: 4 }),
+  const out = [text(64, 150, 'COMPUTE FRONTIER', { size: 64, bold: true, spacing: 4 }),
     text(64, 204, 'Every known AI data center on one map,', { size: 30, fill: INK }),
     text(64, 244, 'with a dossier per campus and how fast', { size: 30, fill: INK }),
     text(64, 284, 'the scalers build.', { size: 30, fill: INK })];
