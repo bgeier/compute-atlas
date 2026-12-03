@@ -40,8 +40,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
-REPO = "bgeier/compute-atlas"
-SITE_URL = "https://github.com/bgeier/compute-atlas"
+REPO = "bgeier/compute-frontier"
+SITE_URL = "https://bgeier.github.io/compute-frontier/"
 KEEP_RUNS = 104
 MOVE_KM = 1.0
 MARK = {"cited": "", "inferred": "**", "observed": "†"}
