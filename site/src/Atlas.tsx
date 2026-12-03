@@ -9,7 +9,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import 'maplibre-gl/dist/maplibre-gl.css';
 
-// Data files sit next to the page, under the base path (ATLAS_BASE, default /compute-atlas/).
+// Data files sit next to the page, under the base path (ATLAS_BASE, default /compute-frontier/).
 const DATA = `${import.meta.env.BASE_URL}data/`;
 const getJSON = (file: string) => fetch(DATA + file).then((r) => (r.ok ? r.json() : Promise.reject(r.status)));
 /** 'epoch:colossus-2' -> 'sites/epoch/colossus-2.json' (the rule in engine/export.py site_path). */
@@ -343,7 +343,7 @@ function Dossier({ id, feature, onClose }: { id: string; feature?: Feature; onCl
         {s.part_of && row('Part of', s.part_of.replace(/^epoch:/, '') + ' (Epoch AI campus)')}
         {s.reported_users?.length > 0 && (<>
           <h3 style={{ fontSize: 13, fontWeight: 600, margin: '14px 0 2px' }}>Reported users</h3>
-          <div style={{ fontSize: 10, color: '#6b7280', marginBottom: 6 }}>Not in Epoch's data: researched by compute-atlas from the sources linked.</div>
+          <div style={{ fontSize: 10, color: '#6b7280', marginBottom: 6 }}>Not in Epoch's data: researched by Compute Frontier from the sources linked.</div>
           {s.reported_users.map((r: any, i: number) => (
             <div key={i} style={{ fontSize: 12, padding: '6px 0', borderTop: '1px solid #1c212c' }}>
               <div style={{ display: 'flex', gap: 6, alignItems: 'baseline', flexWrap: 'wrap' }}>
@@ -1024,7 +1024,7 @@ export default function Atlas() {
         });
         m.on('mouseleave', 'epoch', () => popup.remove());
         const linkLabel = (p: any) => p.kind === 'hq' ? `${p.company} headquarters, ${p.hq}`
-          : `${p.company} → ${p.site}: ${p.role}, ${p.evidence}${p.origin === 'reported' ? ' (compute-atlas research)' : ' (Epoch AI)'}${p.disputed === true || p.disputed === 'true' ? ', denied by the operator' : ''}`;
+          : `${p.company} → ${p.site}: ${p.role}, ${p.evidence}${p.origin === 'reported' ? ' (Compute Frontier research)' : ' (Epoch AI)'}${p.disputed === true || p.disputed === 'true' ? ', denied by the operator' : ''}`;
         m.on('mousemove', 'plants', (e: any) => {
           const p = e.features[0].properties;
           const div = document.createElement('div');
@@ -1219,7 +1219,7 @@ export default function Atlas() {
               </label>))}
             <div style={{ fontSize: 10, color: '#6b7280', marginTop: 2 }}>
               Lines run to company headquarters, not to where the compute is used. Epoch AI's owners and users, plus users
-              compute-atlas researched (open a campus for sources). Hover a line for its evidence.
+              Compute Frontier researched (open a campus for sources). Hover a line for its evidence.
               {linkData?.no_hq?.length > 0 && ` No headquarters set for: ${linkData.no_hq.join(', ')}.`}
             </div>
           </div>)}
@@ -1261,10 +1261,10 @@ export default function Atlas() {
         <div style={{ fontSize: 10, color: '#6b7280', marginTop: 6 }}>
           Every claim links its source; claims we couldn't confirm say “reported”, and † / ** mark timeline entries that are
           observed or inferred rather than cited. Wrong or out of date?{' '}
-          <a href="https://github.com/bgeier/compute-atlas/issues/new" target="_blank" rel="noopener noreferrer" style={{ color: '#9aa4b2' }}>Send a correction</a>
+          <a href="https://github.com/bgeier/compute-frontier/issues/new" target="_blank" rel="noopener noreferrer" style={{ color: '#9aa4b2' }}>Send a correction</a>
           {' '}with a better source. How it works:{' '}
           <a href={`${BASE}methodology/`} style={{ color: '#9aa4b2' }}>Methodology</a>,{' '}
-          <a href="https://github.com/bgeier/compute-atlas#readme" target="_blank" rel="noopener noreferrer" style={{ color: '#9aa4b2' }}>README</a>.
+          <a href="https://github.com/bgeier/compute-frontier#readme" target="_blank" rel="noopener noreferrer" style={{ color: '#9aa4b2' }}>README</a>.
           Weekly changes: <a href={`${DATA}changes.xml`} target="_blank" rel="noopener noreferrer" style={{ color: '#9aa4b2' }}>RSS feed</a>.
           Not investment advice.
         </div>
