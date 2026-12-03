@@ -3,9 +3,9 @@ import react from '@vitejs/plugin-react';
 
 // Served from a subpath on GitHub Pages; set ATLAS_BASE=/ to serve from a domain root.
 const slash = (s: string) => (s.endsWith('/') ? s : s + '/');
-const base = slash(process.env.ATLAS_BASE || '/compute-atlas/');
+const base = slash(process.env.ATLAS_BASE || '/compute-frontier/');
 // The public URL of the base, for canonical and og: links (scripts/prerender.mjs reads it too).
-const siteUrl = slash(process.env.ATLAS_SITE_URL || 'https://bgeier.github.io/compute-atlas/');
+const siteUrl = slash(process.env.ATLAS_SITE_URL || 'https://bgeier.github.io/compute-frontier/');
 
 // Analytics are off unless ATLAS_GOATCOUNTER names a GoatCounter site code (issue #47): cookieless,
 // no consent banner needed. The deploy passes the repository variable of the same name.
