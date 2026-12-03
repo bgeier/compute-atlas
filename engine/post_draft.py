@@ -20,7 +20,7 @@ import json
 import sys
 from pathlib import Path
 
-SITE_URL = "https://bgeier.github.io/compute-atlas"
+SITE_URL = "https://bgeier.github.io/compute-frontier"
 MAX_ITEMS = 5
 MIN_SCORE = 20
 

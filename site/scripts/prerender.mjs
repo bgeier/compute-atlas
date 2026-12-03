@@ -17,8 +17,8 @@ import { renderCards } from './cards.mjs';
 
 const DIST = join(dirname(fileURLToPath(import.meta.url)), '..', 'dist');
 const slash = (s) => (s.endsWith('/') ? s : s + '/');
-export const BASE = slash(process.env.ATLAS_BASE || '/compute-atlas/');
-export const SITE_URL = slash(process.env.ATLAS_SITE_URL || 'https://bgeier.github.io/compute-atlas/');
+export const BASE = slash(process.env.ATLAS_BASE || '/compute-frontier/');
+export const SITE_URL = slash(process.env.ATLAS_SITE_URL || 'https://bgeier.github.io/compute-frontier/');
 if (!BASE.startsWith('/')) throw new Error(`ATLAS_BASE must be absolute for the nested campus pages, got ${BASE}`);
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);

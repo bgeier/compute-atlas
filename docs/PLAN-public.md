@@ -52,7 +52,7 @@ GitHub Actions "refresh" (cron: weekly; daily SEC check in filing season; manual
 GitHub Actions "deploy" (on push to main under site/, or after a refresh)
    │  build site/ (static atlas app) with data/ copied in
    ▼
-GitHub Pages (CDN) ── bgeier.github.io/compute-atlas, later a custom domain
+GitHub Pages (CDN) ── bgeier.github.io/compute-frontier, later a custom domain
 
 GitHub Actions "imagery" (cron: yearly, and when new campuses appear) → Sentinel-2 chips → data branch
 Failures and token expiry → the workflow opens or updates an issue labelled "refresh"
@@ -103,7 +103,7 @@ push to `main` under `site/`, after each successful `refresh`, and by hand.
   (run `refresh` once) or the deploy fails with a message saying so.
 - **Pages needs a public repo or a paid plan** (#13), so the first deploy waits for that.
 - **Custom domain later:** add it under Settings → Pages (and a `CNAME` in `site/public/`), turn on
-  HTTPS, and set `ATLAS_BASE` to `/`. Until then the site is bgeier.github.io/compute-atlas.
+  HTTPS, and set `ATLAS_BASE` to `/`. Until then the site is bgeier.github.io/compute-frontier.
 
 ## Cost (per two weeks)
 

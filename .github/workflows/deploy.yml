@@ -5,7 +5,7 @@ name: deploy
 on:
   push:
     branches: [main]
-    paths: ["site/**"]
+    paths: ["site/**", ".github/workflows/deploy.yml"]
   workflow_run:
     workflows: [refresh]
     types: [completed]
@@ -73,9 +73,9 @@ jobs:
       - name: Build
         working-directory: site
         env:
-          ATLAS_BASE: /compute-atlas/
+          ATLAS_BASE: /compute-frontier/
           # The public URL of ATLAS_BASE: canonical links, og:url and og:image, the sitemap.
-          ATLAS_SITE_URL: ${{ vars.ATLAS_SITE_URL || 'https://bgeier.github.io/compute-atlas/' }}
+          ATLAS_SITE_URL: ${{ vars.ATLAS_SITE_URL || 'https://bgeier.github.io/compute-frontier/' }}
           # A GoatCounter site code turns on cookieless analytics (README, "Analytics"); unset, none.
           ATLAS_GOATCOUNTER: ${{ vars.ATLAS_GOATCOUNTER }}
         # vite build, then scripts/prerender.mjs: a page per campus, sitemap.xml, robots.txt, 404.html.
