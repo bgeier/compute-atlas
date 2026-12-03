@@ -562,7 +562,7 @@ def markdown(run: dict) -> str:
     tot = (f"**Totals:** {t['campuses']} campuses ({sign(ch.get('campuses', 0), '{:.0f}')}), "
            f"{t['operational_gw']:.2f} GW operational ({sign(ch.get('operational_gw', 0), '{:.2f}')}), "
            f"{t['h100e'] / 1e6:.2f}M H100e ({sign(ch.get('h100e', 0) / 1e6, '{:.2f}')}M)")
-    out = [f"## Compute atlas changes, {run['date']}", ""]
+    out = [f"## Compute Frontier changes, {run['date']}", ""]
     if run.get("baseline"):
         return "\n".join(out + [f"First publish: {t['campuses']} campuses, {t['operational_gw']:.2f} GW operational, "
                                  f"{t['h100e'] / 1e6:.2f}M H100e. Later runs list what changed against this one.", ""]) + "\n"
@@ -582,7 +582,7 @@ def markdown(run: dict) -> str:
 def rss(hist: dict, site_url: str = SITE_URL) -> bytes:
     root = ET.Element("rss", version="2.0")
     ch = ET.SubElement(root, "channel")
-    ET.SubElement(ch, "title").text = "Compute atlas: what changed"
+    ET.SubElement(ch, "title").text = "Compute Frontier: what changed"
     ET.SubElement(ch, "link").text = site_url
     ET.SubElement(ch, "description").text = "Weekly change log of the AI compute build-out: campuses, status, owners, scalers."
     ET.SubElement(ch, "language").text = "en"
