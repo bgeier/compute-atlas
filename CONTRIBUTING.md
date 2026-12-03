@@ -1,4 +1,4 @@
-# Contributing to Compute Atlas
+# Contributing to Compute Frontier
 
 Thanks for helping. The most useful contributions are better sources: a filing, permit, utility
 document or credible report that confirms, corrects or adds to what a campus dossier says.

@@ -37,16 +37,16 @@ export function parts(id) {
 }
 export const pagePath = (id) => { const { dir, slug } = parts(id); return `site/${encodeURIComponent(dir)}/${encodeURIComponent(slug)}/`; };
 
-/** "Anthropic-Amazon New Carlisle: 1,037 MW, operational · Compute Atlas" (pageTitle in Atlas.tsx). */
+/** "Anthropic-Amazon New Carlisle: 1,037 MW, operational · Compute Frontier" (pageTitle in Atlas.tsx). */
 export const title = (s) => `${s.name}: ${s.power_mw > 0 ? `${num(Math.round(s.power_mw))} MW${s.source === 'pipeline' ? ' announced' : ''}, ` : ''}`
-  + `${s.status || 'status unknown'} · Compute Atlas`;
+  + `${s.status || 'status unknown'} · Compute Frontier`;
 const inCountry = (c) => (c ? ` in ${/^(United |Netherlands|Philippines|Czech|Dominican|Bahamas)/.test(c) ? 'the ' : ''}${c}` : '');
 
 function description(s) {
   if (s.source === 'pipeline') {
     return clip(`${s.name}: a planned AI data center (${s.stage || s.status}) by ${s.operator || s.developer || 'an unnamed developer'}`
       + `${inCountry(s.country)}${s.power_mw ? `, ${num(s.power_mw)} MW announced` : ''}.`
-      + ` Researched by Compute Atlas from public sources${s.as_of ? ` as of ${s.as_of}` : ''}. ${plain(s.note || '')}`, 220);
+      + ` Researched by Compute Frontier from public sources${s.as_of ? ` as of ${s.as_of}` : ''}. ${plain(s.note || '')}`, 220);
   }
   const own = names(s.owners) || s.operator;
   const facts = [s.power_mw > 0 ? `${num(s.power_mw)} MW` : null, s.h100e > 0 ? `${compact(s.h100e)} H100 equivalents` : null,
@@ -73,14 +73,14 @@ function factsHtml(s, desc) {
   const tl = (s.timeline || []).filter((t) => t.date && t.date <= today).slice(-6).reverse();
   const sources = (s.sources || []).filter((x) => isUrl(x.url));
   return `<article class="prerendered" style="max-width:720px;margin:0 auto;padding:24px 16px;color:#e6e9ef">
-<p><a href="${esc(BASE)}">Compute Atlas</a>: every known AI data center on one map</p>
+<p><a href="${esc(BASE)}">Compute Frontier</a>: every known AI data center on one map</p>
 <h1>${esc(s.name)}</h1>
 <p>${esc(desc)}</p>
 <dl>${rows.join('')}</dl>
 ${s.note && s.source === 'pipeline' ? `<p>${esc(plain(s.note))}</p>` : ''}
 ${tl.length ? `<h2>Latest timeline entries (Epoch AI)</h2><ul>${tl.map((t) => `<li>${esc(t.date)}: ${esc(clip(plain(t.status || t.notes || ''), 240))}${t.power_mw ? ` (${num(t.power_mw)} MW)` : ''}</li>`).join('')}</ul>` : ''}
 ${sources.length ? `<h2>Sources</h2><ul>${sources.map((x) => `<li><a href="${esc(x.url)}" rel="nofollow noopener noreferrer">${esc(x.title || x.url)}</a></li>`).join('')}</ul>` : ''}
-<p>${s.source === 'pipeline' ? 'Researched by Compute Atlas from the sources linked.' : 'Data: <a href="https://epoch.ai/data/ai-data-centers" rel="noopener">Epoch AI, AI data centers</a> (CC BY 4.0).'}
+<p>${s.source === 'pipeline' ? 'Researched by Compute Frontier from the sources linked.' : 'Data: <a href="https://epoch.ai/data/ai-data-centers" rel="noopener">Epoch AI, AI data centers</a> (CC BY 4.0).'}
 <a href="${esc(BASE + pagePath(s.id))}">Open it on the map</a>.</p>
 </article>`;
 }
@@ -92,7 +92,7 @@ export function headTags({ title: t, desc, url, image, imageAlt }) {
     `<meta name="description" content="${esc(desc)}" />`,
     `<link rel="canonical" href="${esc(url)}" />`,
     `<meta property="og:type" content="website" />`,
-    `<meta property="og:site_name" content="Compute Atlas" />`,
+    `<meta property="og:site_name" content="Compute Frontier" />`,
     `<meta property="og:title" content="${esc(t)}" />`,
     `<meta property="og:description" content="${esc(desc)}" />`,
     `<meta property="og:url" content="${esc(url)}" />`,
@@ -158,7 +158,7 @@ async function main() {
     const list = [...sites].sort((a, b) => a.name.localeCompare(b.name))
       .map((s) => `<li><a href="${esc(BASE + pagePath(s.id))}">${esc(s.name)}</a>${s.status ? `: ${esc(s.status)}` : ''}</li>`).join('');
     writeFileSync(join(DIST, 'index.html'), withRoot(template, `<article class="prerendered" style="max-width:720px;margin:0 auto;padding:24px 16px;color:#e6e9ef">
-<h1>Compute Atlas</h1><p>Every known AI data center on one map, with a dossier per campus and how fast the scalers build.</p>
+<h1>Compute Frontier</h1><p>Every known AI data center on one map, with a dossier per campus and how fast the scalers build.</p>
 <h2>AI campuses</h2><ul>${list}</ul></article>`));
   }
 

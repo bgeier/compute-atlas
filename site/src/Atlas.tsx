@@ -41,7 +41,7 @@ function urlSite(): string | null {
 /** Same wording as the prerendered pages' titles. */
 const pageTitle = (p: any) => {
   const mw = p.power_mw > 0 ? `${Math.round(p.power_mw).toLocaleString('en-US')} MW${p.source === 'pipeline' ? ' announced' : ''}, ` : '';
-  return `${p.name}: ${mw}${p.status || 'status unknown'} · Compute Atlas`;
+  return `${p.name}: ${mw}${p.status || 'status unknown'} · Compute Frontier`;
 };
 const BASEMAP = 'https://tiles.openfreemap.org/styles/dark';
 
@@ -1148,7 +1148,7 @@ export default function Atlas() {
   };
   const latestRun = changes?.runs?.length ? changes.runs[changes.runs.length - 1] : null;
   useEffect(() => {
-    if (features.length) document.title = selFeature ? pageTitle(selFeature.properties) : 'Compute Atlas';
+    if (features.length) document.title = selFeature ? pageTitle(selFeature.properties) : 'Compute Frontier';
   }, [selFeature, features.length]);
   const exported = status?.exported_at ? new Date(status.exported_at) : null;
 
@@ -1159,7 +1159,7 @@ export default function Atlas() {
                     maxHeight: 'calc(100% - 24px)', overflowY: 'auto',
                     background: 'rgba(12,14,20,0.92)', border: '1px solid #262b36', borderRadius: 8, padding: 12 }}>
         <div style={{ display: 'flex', alignItems: 'baseline' }}>
-          <h1 style={{ fontWeight: 700, letterSpacing: 1, fontSize: 16 }}>COMPUTE ATLAS</h1>
+          <h1 style={{ fontWeight: 700, letterSpacing: 1, fontSize: 16 }}>COMPUTE FRONTIER</h1>
           <button onClick={() => setFolded(!folded)} aria-expanded={!folded} aria-controls="atlas-controls"
             style={{ marginLeft: 'auto', fontSize: 12, color: '#9aa4b2', padding: '0 2px' }}>{folded ? 'Filters ▾' : 'Hide ▴'}</button>
         </div>
