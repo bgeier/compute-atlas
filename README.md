@@ -58,7 +58,7 @@ The site counts visits with [GoatCounter](https://www.goatcounter.com): no cooki
 data, nothing stored in the browser, so there is no consent banner. It counts page views (the page
 a visitor lands on, and each campus opened in the map as a view of that campus's page) and where
 visitors came from, read from the referrer or from a `?ref=` tag on a link (for example
-`https://bgeier.github.io/compute-atlas/?ref=hn`).
+`https://bgeier.github.io/compute-frontier/?ref=hn`).
 
 It is off by default. The deploy adds GoatCounter's script only when the repository variable
 `ATLAS_GOATCOUNTER` (Settings, Secrets and variables, Actions, Variables) is set to a GoatCounter
@@ -116,7 +116,7 @@ OSM-derived data published on the `data` branch stays under the ODbL.
 ## Corrections
 
 Every claim about a company carries its source, and claims we couldn't confirm say "reported". If
-something is wrong or out of date, [open an issue](https://github.com/bgeier/compute-atlas/issues/new)
+something is wrong or out of date, [open an issue](https://github.com/bgeier/compute-frontier/issues/new)
 with a link to a better source. Nothing here is investment advice.
 
 ## Contributing
