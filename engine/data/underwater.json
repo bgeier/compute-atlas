@@ -1,0 +1,59 @@
+[
+  {
+    "id": "underwater:lingshui-hainan",
+    "name": "Lingshui Underwater Data Center",
+    "operator": "HiCloud (Highlander)",
+    "country": "China",
+    "address": "Off Qingshui Bay, Lingshui, Hainan",
+    "lat": 18.38,
+    "lon": 109.86,
+    "location_note": "Approximate offshore location near Qingshui Bay.",
+    "status": "operational",
+    "power_mw": null,
+    "note": "Commercial service began in 2023. A submerged module designed to house more than 400 high-performance servers was connected in February 2025. The modules use seawater for cooling.",
+    "sources": [
+      {"title": "China State Council / Xinhua: commercial launch and 2025 expansion", "url": "https://english.www.gov.cn/news/202502/19/content_WS67b5a14dc6d0868f4e8efcaa.html"},
+      {"title": "Beijing Municipal Data Bureau: deployment off Qingshui Bay", "url": "https://data.beijing.gov.cn/publish/bjdata/xydt/qtss/5011b2e7475f4240a2320e926489bce6.htm"},
+      {"title": "Highlander: 2026 interim report", "url": "https://disc.static.szse.cn/disc/disk03/finalpage/2026-08-24/8912a167-e4dc-4b7a-9d94-8637886207db.PDF#page=20"}
+    ]
+  },
+  {
+    "id": "underwater:lingang-shanghai",
+    "name": "Lingang Underwater Data Center",
+    "operator": "HiCloud (Shanghai)",
+    "country": "China",
+    "address": "East of Nanhui Point, Lingang, Shanghai",
+    "lat": 30.9,
+    "lon": 122.08,
+    "location_note": "Approximate project area from the offshore siting report.",
+    "status": "operational",
+    "power_mw": 2.3,
+    "planned_power_mw": 24,
+    "note": "The first phase has one submerged data module and a direct connection to offshore wind. The 24 MW figure is planned capacity for the full project.",
+    "sources": [
+      {"title": "Shanghai Information Office: first-phase operation and 2.3 MW capacity", "url": "https://touch.shio.gov.cn/jsp/jjxw_detail_en.jsp?id=20260210183337707"},
+      {"title": "Shanghai municipal government: offshore wind supply and 24 MW plan", "url": "https://english.shanghai.gov.cn/en-Latest-WhatsNew/20260601/89a94ac072f842eeacf82fcf0cce8261.html"},
+      {"title": "Lingang Special Area: offshore siting report", "url": "https://www.lingang.gov.cn/upload/1/cms/content/editor/9b7fa826-9f79-44fb-86dd-cfec767770e9.pdf"},
+      {"title": "Highlander: 2026 interim report", "url": "https://disc.static.szse.cn/disc/disk03/finalpage/2026-08-24/8912a167-e4dc-4b7a-9d94-8637886207db.PDF#page=20"}
+    ]
+  },
+  {
+    "id": "underwater:natick-orkney",
+    "name": "Microsoft Project Natick — Northern Isles",
+    "operator": "Microsoft",
+    "country": "United Kingdom",
+    "address": "Billia Croo wave energy test site, Orkney",
+    "lat": 58.98,
+    "lon": -3.39,
+    "location_note": "Approximate position in the Billia Croo test area.",
+    "status": "retrieved",
+    "power_mw": null,
+    "note": "Microsoft deployed the 450 kW research pilot in June 2018 and retrieved it in July 2020. It contained 864 servers.",
+    "sources": [
+      {"title": "Microsoft Research: Phase 2 deployment and retrieval timeline", "url": "https://www.microsoft.com/en-us/research/project/natick/phase-2-timeline/"},
+      {"title": "Microsoft Research: hardware and deployment facts", "url": "https://www.microsoft.com/en-us/research/project/natick/facts-and-figures/"},
+      {"title": "European Marine Energy Centre: test site and pilot capacity", "url": "https://www.emec.org.uk/about-us/research-development-innovation-clients/naval-group/"},
+      {"title": "European Marine Energy Centre: Billia Croo test area", "url": "https://www.emec.org.uk/?wpfb_dl=37#page=18"}
+    ]
+  }
+]

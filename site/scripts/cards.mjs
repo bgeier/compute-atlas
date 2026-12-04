@@ -19,7 +19,7 @@ const STATUS = { operational: '#3ddc84', 'under construction': '#f5b83d', planne
 const color = (s) => STATUS[s] || INK2;
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const num = (v) => Number(v).toLocaleString('en-US', { maximumFractionDigits: 0 });
+const num = (v, digits = 0) => Number(v).toLocaleString('en-US', { maximumFractionDigits: digits });
 const compact = (v) => (v >= 1e6 ? `${(v / 1e6).toFixed(2)}M` : v >= 1e3 ? `${Math.round(v / 1e3)}k` : num(v));
 const names = (xs) => (xs || []).map((x) => x.name).join(', ');
 
@@ -86,8 +86,9 @@ const footer = (siteUrl, credit) => [
 function campusCard(s, dots, siteUrl) {
   const L = 64, TW = 600;
   const pipeline = s.source === 'pipeline';
+  const underwater = s.source === 'underwater';
   const out = [text(L, 92, 'COMPUTE FRONTIER', { size: 22, fill: INK2, bold: true, spacing: 4 }),
-               text(L, 124, pipeline ? 'Pipeline project · researched by Compute Frontier from public sources' : 'AI campus · data: Epoch AI (CC BY 4.0)', { size: 20, fill: DIM })];
+               text(L, 124, underwater ? 'Underwater data center · Compute Frontier research' : pipeline ? 'Pipeline project · researched by Compute Frontier from public sources' : 'AI campus · data: Epoch AI (CC BY 4.0)', { size: 20, fill: DIM })];
   // The name: as large as fits in two lines (three at the smallest size).
   let size = 64, lines = wrap(s.name, size, TW, true);
   for (const z of [64, 56, 48, 42]) {
@@ -103,7 +104,10 @@ function campusCard(s, dots, siteUrl) {
   if (s.country) out.push(text(L + 30 + (s.status || 'status unknown').length * 28 * 0.5 + 12, y, cut(`· ${s.country}`, 28, 300), { size: 28, fill: INK2 }));
   // Two figures.
   const peak = Math.max(0, ...(s.timeline || []).map((t) => t.power_mw || 0));
-  const figs = pipeline
+  const figs = underwater
+    ? [['Reported capacity', s.power_mw != null ? `${num(s.power_mw, 2)} MW` : '—'],
+       ['Planned capacity', s.planned_power_mw != null ? `${num(s.planned_power_mw, 2)} MW` : '—']]
+    : pipeline
     ? [['Announced', s.power_mw ? `${num(s.power_mw)} MW` : '—'], ['Stage date', s.stage_date || '—']]
     : [[s.power_mw > 0 ? 'Power now' : 'Timeline peak', s.power_mw > 0 ? `${num(s.power_mw)} MW` : peak ? `${num(peak)} MW` : '—'],
        ['H100 equivalents', s.h100e > 0 ? compact(s.h100e) : '—']];
@@ -115,7 +119,7 @@ function campusCard(s, dots, siteUrl) {
   });
   y += 96 + 40;
   const owner = pipeline ? s.operator || s.developer : names(s.owners) || s.operator;
-  const who = [owner && `${pipeline ? 'Developer' : 'Owner'}: ${owner}`, s.users?.length && `User: ${names(s.users)}`].filter(Boolean).join(' · ');
+  const who = [owner && `${underwater ? 'Operator' : pipeline ? 'Developer' : 'Owner'}: ${owner}`, s.users?.length && `User: ${names(s.users)}`].filter(Boolean).join(' · ');
   if (who) out.push(text(L, y, cut(who, 24, TW + 20), { size: 24, fill: INK }));
   out.push(footer(siteUrl));
   const at = [s.lon, s.lat];
@@ -133,7 +137,7 @@ function defaultCard(sites, dots, siteUrl) {
     text(64, 244, 'with a dossier per campus and how fast', { size: 30, fill: INK }),
     text(64, 284, 'the scalers build.', { size: 30, fill: INK })];
   if (sites.length) {
-    const figs = [['AI campuses', num(epoch.length)], ['GW operational', gw.toFixed(1)], ['In the pipeline', num(sites.length - epoch.length)]];
+    const figs = [['AI campuses', num(epoch.length)], ['GW operational', gw.toFixed(1)], ['In the pipeline', num(sites.filter((s) => s.source === 'pipeline').length)]];
     figs.forEach(([k, v], i) => {
       const x = 64 + i * 200;
       out.push(`<rect x="${x}" y="330" width="184" height="104" rx="10" fill="#151924" stroke="#262b36" />`,

@@ -17,11 +17,11 @@ const sitePath = (id: string) => {
   const i = id.indexOf(':');
   return `sites/${encodeURIComponent(id.slice(0, i))}/${encodeURIComponent(id.slice(i + 1).replaceAll('/', '_'))}.json`;
 };
-const DOSSIER_PREFIXES = ['epoch:', 'planned:'];
+const DOSSIER_PREFIXES = ['epoch:', 'planned:', 'underwater:'];
 const BASE = import.meta.env.BASE_URL;
 const hasPage = (id: string) => DOSSIER_PREFIXES.some((x) => id.startsWith(x));
 /**
- * A campus's URL. Epoch and pipeline campuses have a prerendered page (scripts/prerender.mjs, same
+ * A site's URL. Sites with dossiers have a prerendered page (scripts/prerender.mjs, same
  * rule): 'epoch:colossus-2' -> <base>site/epoch/colossus-2/. Other sites use <base>?site=<id>.
  */
 const campusPath = (id: string) => {
@@ -40,7 +40,7 @@ function urlSite(): string | null {
 }
 /** Same wording as the prerendered pages' titles. */
 const pageTitle = (p: any) => {
-  const mw = p.power_mw > 0 ? `${Math.round(p.power_mw).toLocaleString('en-US')} MW${p.source === 'pipeline' ? ' announced' : ''}, ` : '';
+  const mw = p.power_mw > 0 ? `${(p.source === 'underwater' ? p.power_mw : Math.round(p.power_mw)).toLocaleString('en-US')} MW${p.source === 'pipeline' ? ' announced' : ''}, ` : '';
   return `${p.name}: ${mw}${p.status || 'status unknown'} · Compute Frontier`;
 };
 const BASEMAP = 'https://tiles.openfreemap.org/styles/dark';
@@ -50,9 +50,10 @@ const SOURCES = [
   { key: 'osm', label: 'OpenStreetMap', color: '#4fb3ff' },
   { key: 'peeringdb', label: 'Colocation (PeeringDB)', color: '#9b8cff' },
   { key: 'pipeline', label: 'Pipeline not in Epoch (researched)', color: '#ff7a59' },
+  { key: 'underwater', label: 'Underwater data centers', color: '#5eead4' },
 ] as const;
 const STATUS_COLOR: Record<string, string> = {
-  operational: '#3ddc84', 'under construction': '#f5b83d', planned: '#ff7a59', unknown: '#9aa4b2',
+  operational: '#3ddc84', 'under construction': '#f5b83d', planned: '#ff7a59', retrieved: '#9aa4b2', unknown: '#9aa4b2',
 };
 
 type Feature = { type?: 'Feature'; geometry: { type?: 'Point'; coordinates: [number, number] }; properties: any };
@@ -333,6 +334,12 @@ function Dossier({ id, feature, onClose }: { id: string; feature?: Feature; onCl
               <span style={{ color: '#6b7280' }}>{x.operator ? ` · ${x.operator}` : ''} · {x.km} km</span></li>))}
           </ul>
         </details>)}
+        {s.source === 'underwater' && (<>
+          {row('Location', s.location_note || '—')}
+          {row('Reported capacity', s.power_mw == null ? '—' : `${s.power_mw} MW`)}
+          {s.planned_power_mw != null && row('Planned capacity', `${s.planned_power_mw} MW`)}
+          {s.note && <p style={{ fontSize: 12, color: '#c3c9d4', margin: '6px 0 0' }}>{s.note}</p>}
+        </>)}
         {s.source === 'pipeline' && (<>
           {row('Stage', `${s.stage || '—'}${s.stage_date ? ` (${s.stage_date})` : ''}`)}
           {row('Power announced', s.power_mw ? `${fmt(s.power_mw)} MW` : '—')}
@@ -363,7 +370,7 @@ function Dossier({ id, feature, onClose }: { id: string; feature?: Feature; onCl
           {row('Coordinates', s.lat != null ? `${s.lat.toFixed(4)}, ${s.lon.toFixed(4)}` : '—')}
           {s.dup_of && row('Mapped twice', `same site as ${s.dup_of}`)}
           <p style={{ fontSize: 11, color: '#6b7280', marginTop: 6 }}>
-            No dossier for {s.source === 'osm' ? 'OpenStreetMap' : 'PeeringDB'} sites yet: this is what the map knows.
+            Showing the site's map details.
           </p>
         </>)}
         {s.timeline?.length > 0 && (<>
@@ -919,7 +926,7 @@ export default function Atlas() {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<any>(null);
   const [features, setFeatures] = useState<Feature[]>([]);
-  const [on, setOn] = useState<Record<string, boolean>>({ epoch: true, osm: true, peeringdb: false, pipeline: true });
+  const [on, setOn] = useState<Record<string, boolean>>({ epoch: true, osm: true, peeringdb: false, pipeline: true, underwater: true });
   // The open site, from the URL on first load (a campus page or ?site=), and its URL from then on.
   const [sel, setSel] = useState<string | null>(() => urlSite());
   const [flyReq, setFlyReq] = useState<string | null>(sel);   // fly there once the map and data are ready
@@ -947,10 +954,10 @@ export default function Atlas() {
   // data
   useEffect(() => {
     // Static files, written once per export: no polling. campuses.json holds Epoch and pipeline
-    // sites, osm.json the OpenStreetMap ones; peeringdb.json exists only in a private build.
+    // sites. Underwater and OSM sites have separate files. PeeringDB is private.
     getJSON('status.json').then((st) => {
       setStatus(st);
-      const files = ['campuses.json', 'osm.json', ...(st?.sources?.peeringdb ? ['peeringdb.json'] : [])];
+      const files = ['campuses.json', 'osm.json', ...(st?.sources?.underwater ? ['underwater.json'] : []), ...(st?.sources?.peeringdb ? ['peeringdb.json'] : [])];
       return Promise.all(files.map((f) => getJSON(f).catch(() => ({ features: [] }))));
     }).then((all) => setFeatures(all.flatMap((g: any) => g.features || [])))
       .catch(() => setLoadErr('Could not load the atlas data.'));
@@ -1012,20 +1019,26 @@ export default function Atlas() {
             'circle-color': ['match', ['get', 'status'], 'operational', '#3ddc84', 'under construction', '#f5b83d', 'planned', '#ff7a59', '#9aa4b2'],
             'circle-opacity': 0.85, 'circle-stroke-color': '#000', 'circle-stroke-width': 1,
           } });
-        for (const id of ['epoch', 'osm', 'peeringdb', 'pipeline']) {
+        m.addLayer({ id: 'underwater', type: 'circle', source: 'dc', filter: ['==', ['get', 'source'], 'underwater'],
+          paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 2, 4, 10, 7],
+                   'circle-color': ['case', ['==', ['get', 'status'], 'operational'], '#5eead4', 'rgba(0,0,0,0)'],
+                   'circle-stroke-color': '#5eead4', 'circle-stroke-width': 1.5 } });
+        for (const { key: id } of SOURCES) {
           m.on('click', id, (e: any) => { e.preventDefault(); setSel(e.features[0].properties.id); });
           m.on('mouseenter', id, () => (m.getCanvas().style.cursor = 'pointer'));
           m.on('mouseleave', id, () => (m.getCanvas().style.cursor = ''));
         }
         const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 8 });
-        m.on('mousemove', 'epoch', (e: any) => {
-          const p = e.features[0].properties;
-          const div = document.createElement('div');
-          div.style.cssText = 'color:#111;font-size:12px;background:#fff;padding:3px 6px;border-radius:4px;max-width:280px';
-          div.textContent = `${p.name} — ${p.operator || ''} ${p.power_mw ? `(${Math.round(p.power_mw)} MW)` : ''}`;
-          popup.setLngLat(e.lngLat).setDOMContent(div).addTo(m);
-        });
-        m.on('mouseleave', 'epoch', () => popup.remove());
+        for (const layer of ['epoch', 'underwater']) {
+          m.on('mousemove', layer, (e: any) => {
+            const p = e.features[0].properties;
+            const div = document.createElement('div');
+            div.style.cssText = 'color:#111;font-size:12px;background:#fff;padding:3px 6px;border-radius:4px;max-width:280px';
+            div.textContent = layer === 'underwater' ? `${p.name} · ${p.status}` : `${p.name} — ${p.operator || ''} ${p.power_mw ? `(${Math.round(p.power_mw)} MW)` : ''}`;
+            popup.setLngLat(e.lngLat).setDOMContent(div).addTo(m);
+          });
+          m.on('mouseleave', layer, () => popup.remove());
+        }
         const linkLabel = (p: any) => p.kind === 'hq' ? `${p.company} headquarters, ${p.hq}`
           : `${p.company} → ${p.site}: ${p.role}, ${p.evidence}${p.origin === 'reported' ? ' (Compute Frontier research)' : ' (Epoch AI)'}${p.disputed === true || p.disputed === 'true' ? ', denied by the operator' : ''}`;
         m.on('mousemove', 'plants', (e: any) => {
@@ -1060,11 +1073,11 @@ export default function Atlas() {
   }, [features, ready]);
   useEffect(() => {
     const m = map.current; if (!m) return;
-    for (const k of ['epoch', 'osm', 'peeringdb', 'pipeline']) if (m.getLayer(k)) m.setLayoutProperty(k, 'visibility', on[k] ? 'visible' : 'none');
+    for (const { key: k } of SOURCES) if (m.getLayer(k)) m.setLayoutProperty(k, 'visibility', on[k] ? 'visible' : 'none');
   }, [on, ready]);
   useEffect(() => {
     const m = map.current; if (!m) return;
-    for (const k of ['epoch', 'osm', 'peeringdb', 'pipeline']) {
+    for (const { key: k } of SOURCES) {
       if (!m.getLayer(k)) continue;
       const f: any[] = ['all', ['==', ['get', 'source'], k]];
       if (water) f.push(['>=', ['coalesce', ['get', water], -9], 3]);

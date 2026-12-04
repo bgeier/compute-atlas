@@ -12,9 +12,10 @@ User-Agent. The web server doesn't need to be running.
 Files written (paths match the engine endpoints the page used):
 
     campuses.json          GeoJSON: Epoch campuses and researched pipeline projects
+    underwater.json        GeoJSON: researched subsea data centers
     osm.json               GeoJSON: OpenStreetMap sites (light properties)
     peeringdb.json         GeoJSON: PeeringDB facilities (not in a public build)
-    sites/<source>/<slug>.json   one dossier per Epoch campus and pipeline project
+    sites/<source>/<slug>.json   one dossier per Epoch campus, pipeline project and underwater site
     scalers.json           growth panel and scorecard
     connections.json       owner/user lines to headquarters
     power.json             US power plants of 20 MW or more
@@ -32,7 +33,7 @@ from pathlib import Path
 from . import datacenters as dc
 
 log = logging.getLogger("atlas.export")
-DOSSIER_SOURCES = ("epoch", "pipeline")
+DOSSIER_SOURCES = ("epoch", "pipeline", "underwater")
 
 
 def site_path(site_id: str) -> str:
@@ -73,6 +74,7 @@ def export(out: Path) -> dict:
     sizes = {}
     fc = lambda feats: {"type": "FeatureCollection", "features": feats}   # noqa: E731
     sizes["campuses.json"] = _dump(out, "campuses.json", fc(by.get("epoch", []) + by.get("pipeline", [])))
+    sizes["underwater.json"] = _dump(out, "underwater.json", fc(by.get("underwater", [])))
     sizes["osm.json"] = _dump(out, "osm.json", fc(by.get("osm", [])))
     if not dc.PUBLIC:
         sizes["peeringdb.json"] = _dump(out, "peeringdb.json", fc(by.get("peeringdb", [])))
@@ -111,7 +113,7 @@ that makes them is MIT-licensed; the data stays under each source's own terms:
 - Wikidata: CC0
 - US Energy Information Administration (EIA-860M, EIA-861), SEC EDGAR, EPA ECHO and the FCC
   Census Block API: US government works, public domain
-- `engine/data/planned.json` and `engine/data/reported_users.json` in the repository: our own
+- `engine/data/planned.json`, `engine/data/underwater.json` and `engine/data/reported_users.json` in the repository: our own
   research, each entry citing the pages it comes from
 
 Claims about companies cite their sources, and unconfirmed ones say "reported". Corrections:

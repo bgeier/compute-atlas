@@ -1,4 +1,4 @@
-// Runs after `vite build` (npm run build): a static page per Epoch and pipeline campus (issue #43).
+// Runs after `vite build` (npm run build): a static page per site with a dossier (issue #43).
 //
 //   dist/site/<source>/<slug>/index.html   dist/index.html with the campus's title, description,
 //                                          canonical and og/twitter tags, and its main facts as
@@ -38,11 +38,15 @@ export function parts(id) {
 export const pagePath = (id) => { const { dir, slug } = parts(id); return `site/${encodeURIComponent(dir)}/${encodeURIComponent(slug)}/`; };
 
 /** "Anthropic-Amazon New Carlisle: 1,037 MW, operational · Compute Frontier" (pageTitle in Atlas.tsx). */
-export const title = (s) => `${s.name}: ${s.power_mw > 0 ? `${num(Math.round(s.power_mw))} MW${s.source === 'pipeline' ? ' announced' : ''}, ` : ''}`
+export const title = (s) => `${s.name}: ${s.power_mw > 0 ? `${num(s.source === 'underwater' ? s.power_mw : Math.round(s.power_mw), s.source === 'underwater' ? 2 : 0)} MW${s.source === 'pipeline' ? ' announced' : ''}, ` : ''}`
   + `${s.status || 'status unknown'} · Compute Frontier`;
 const inCountry = (c) => (c ? ` in ${/^(United |Netherlands|Philippines|Czech|Dominican|Bahamas)/.test(c) ? 'the ' : ''}${c}` : '');
 
 function description(s) {
+  if (s.source === 'underwater') {
+    return clip(`${s.name}: ${s.status === 'retrieved' ? 'a retrieved underwater research pilot' : 'an underwater data center'}`
+      + `${inCountry(s.country)}. ${plain(s.note || '')}`, 220);
+  }
   if (s.source === 'pipeline') {
     return clip(`${s.name}: a planned AI data center (${s.stage || s.status}) by ${s.operator || s.developer || 'an unnamed developer'}`
       + `${inCountry(s.country)}${s.power_mw ? `, ${num(s.power_mw)} MW announced` : ''}.`
@@ -60,7 +64,11 @@ function description(s) {
 function factsHtml(s, desc) {
   const row = (k, v) => (v == null || v === '' ? '' : `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`);
   const today = new Date().toISOString().slice(0, 10);
-  const rows = s.source === 'pipeline'
+  const rows = s.source === 'underwater'
+    ? [row('Status', s.status), row('Operator', s.operator), row('Country', s.country), row('Site', s.address),
+       row('Location', s.location_note), row('Reported capacity', s.power_mw != null ? `${num(s.power_mw, 2)} MW` : ''),
+       row('Planned capacity', s.planned_power_mw != null ? `${num(s.planned_power_mw, 2)} MW` : '')]
+    : s.source === 'pipeline'
     ? [row('Developer', s.operator || s.developer), row('Users', names(s.users)), row('Country', s.country),
        row('Stage', `${s.stage || s.status || '—'}${s.stage_date ? ` (${s.stage_date})` : ''}`),
        row('Power announced', s.power_mw ? `${num(s.power_mw)} MW` : ''), row('Location', s.location_note), row('Researched', s.as_of)]
@@ -77,10 +85,10 @@ function factsHtml(s, desc) {
 <h1>${esc(s.name)}</h1>
 <p>${esc(desc)}</p>
 <dl>${rows.join('')}</dl>
-${s.note && s.source === 'pipeline' ? `<p>${esc(plain(s.note))}</p>` : ''}
+${s.note && s.source !== 'epoch' ? `<p>${esc(plain(s.note))}</p>` : ''}
 ${tl.length ? `<h2>Latest timeline entries (Epoch AI)</h2><ul>${tl.map((t) => `<li>${esc(t.date)}: ${esc(clip(plain(t.status || t.notes || ''), 240))}${t.power_mw ? ` (${num(t.power_mw)} MW)` : ''}</li>`).join('')}</ul>` : ''}
 ${sources.length ? `<h2>Sources</h2><ul>${sources.map((x) => `<li><a href="${esc(x.url)}" rel="nofollow noopener noreferrer">${esc(x.title || x.url)}</a></li>`).join('')}</ul>` : ''}
-<p>${s.source === 'pipeline' ? 'Researched by Compute Frontier from the sources linked.' : 'Data: <a href="https://epoch.ai/data/ai-data-centers" rel="noopener">Epoch AI, AI data centers</a> (CC BY 4.0).'}
+<p>${s.source !== 'epoch' ? 'Researched by Compute Frontier from the sources linked.' : 'Data: <a href="https://epoch.ai/data/ai-data-centers" rel="noopener">Epoch AI, AI data centers</a> (CC BY 4.0).'}
 <a href="${esc(BASE + pagePath(s.id))}">Open it on the map</a>.</p>
 </article>`;
 }
@@ -119,11 +127,11 @@ export function withRoot(html, inner) {
   return html.replace('<div id="root"></div>', `<div id="root">${inner}</div>`);
 }
 
-/** Every Epoch and pipeline campus, with its dossier where there is one. */
-export function campuses() {
-  const geo = readJSON(join(DIST, 'data', 'campuses.json'));
-  if (!geo) return [];
-  return (geo.features || []).filter((f) => ['epoch', 'pipeline'].includes(f.properties?.source) && /^[a-z]+:./.test(f.properties.id || ''))
+/** Every published site with a dossier. */
+export function publishedSites() {
+  const features = ['campuses.json', 'underwater.json']
+    .flatMap((name) => readJSON(join(DIST, 'data', name))?.features || []);
+  return features.filter((f) => ['epoch', 'pipeline', 'underwater'].includes(f.properties?.source) && /^[a-z]+:./.test(f.properties.id || ''))
     .map((f) => {
       const { dir, slug } = parts(f.properties.id);
       const d = readJSON(join(DIST, 'data', 'sites', dir, `${slug}.json`)) || {};
@@ -136,7 +144,7 @@ async function main() {
   const t0 = Date.now();
   const template = readFileSync(join(DIST, 'index.html'), 'utf8');
   writeFileSync(join(DIST, '404.html'), template);
-  const sites = campuses();
+  const sites = publishedSites();
   if (!sites.length) console.warn('prerender: no dist/data/campuses.json; writing no campus pages');
   const status = readJSON(join(DIST, 'data', 'status.json'));
   const lastmod = (status?.exported_at || new Date().toISOString()).slice(0, 10);
@@ -159,7 +167,7 @@ async function main() {
       .map((s) => `<li><a href="${esc(BASE + pagePath(s.id))}">${esc(s.name)}</a>${s.status ? `: ${esc(s.status)}` : ''}</li>`).join('');
     writeFileSync(join(DIST, 'index.html'), withRoot(template, `<article class="prerendered" style="max-width:720px;margin:0 auto;padding:24px 16px;color:#e6e9ef">
 <h1>Compute Frontier</h1><p>Every known AI data center on one map, with a dossier per campus and how fast the scalers build.</p>
-<h2>AI campuses</h2><ul>${list}</ul></article>`));
+<h2>Data centers</h2><ul>${list}</ul></article>`));
   }
 
   const urls = [SITE_URL, ...sites.map((s) => SITE_URL + pagePath(s.id))];

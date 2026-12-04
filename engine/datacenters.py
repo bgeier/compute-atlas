@@ -6,6 +6,7 @@ Sources (see docs/SPEC-poc.md):
              geocoded from its street address with Nominatim (cached forever).
   osm        OpenStreetMap data centers via Overpass, queried region by region with backoff.
   peeringdb  PeeringDB colocation facilities.
+  underwater Hand-researched subsea deployments and historical pilots.
 
 Everything is cached in runs/datacenters/. A refresh that fails keeps the last good cache, so a
 flaky source never empties the map. Text from these sources is untrusted data.
@@ -415,6 +416,8 @@ def _load() -> None:
         sites[s["id"]] = s
     for s in _planned():
         sites[s["id"]] = s
+    for s in json.loads((Path(__file__).parent / "data" / "underwater.json").read_text()):
+        sites[s["id"]] = {**s, "source": "underwater"}
     for f in sorted((DIR / "osm").glob("*.json")) if (DIR / "osm").exists() else []:
         try:
             for s in json.loads(f.read_text()).get("sites", []):
@@ -437,7 +440,7 @@ def geojson() -> dict:
     for s in _sites.values():
         if s.get("lat") is None or s.get("lon") is None:
             continue
-        ws, wr = surroundings.water_of(s["lat"], s["lon"], cells)
+        ws, wr = (None, None) if s["source"] == "underwater" else surroundings.water_of(s["lat"], s["lon"], cells)
         feats.append({"type": "Feature",
                       "geometry": {"type": "Point", "coordinates": [round(s["lon"], 5), round(s["lat"], 5)]},
                       "properties": {**{k: s.get(k) for k in ("id", "source", "name", "operator", "country",
