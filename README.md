@@ -16,6 +16,7 @@ Status: early. The static site is ready to deploy on GitHub Pages at
 |---|---|---|
 | AI campuses | About 100 of the largest AI data centers: owner, users, power (MW), H100-equivalents, capital cost and a dated construction timeline | [Epoch AI, AI data centers](https://epoch.ai/data/ai-data-centers) |
 | Pipeline | Announced projects Epoch doesn't track yet, each with its stage and the pages it was read from | Hand-researched, `engine/data/planned.json` |
+| Underwater data centers | Submerged computing facilities and historical pilots, with approximate offshore locations and capacity where reported | Project records and public reports cited in each dossier |
 | Other data centers | About 5,000 buildings and sites tagged as data centers, under construction or proposed | OpenStreetMap |
 | Owner and user links | Optional lines from each campus to the headquarters of its owners and users, styled by strength of evidence | Epoch, plus our reported users in `engine/data/reported_users.json` |
 | Power plants | Optional layer: US plants of 20 MW or more, colored by fuel, planned capacity shown hollow | EIA-860M |

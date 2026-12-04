@@ -22,9 +22,10 @@ const SOURCES = [
   { key: 'osm', label: 'OpenStreetMap', color: '#4fb3ff' },
   { key: 'peeringdb', label: 'Colocation (PeeringDB)', color: '#9b8cff' },
   { key: 'pipeline', label: 'Pipeline not in Epoch (researched)', color: '#ff7a59' },
+  { key: 'underwater', label: 'Underwater data centers', color: '#5eead4' },
 ] as const;
 const STATUS_COLOR: Record<string, string> = {
-  operational: '#3ddc84', 'under construction': '#f5b83d', planned: '#ff7a59', unknown: '#9aa4b2',
+  operational: '#3ddc84', 'under construction': '#f5b83d', planned: '#ff7a59', retrieved: '#9aa4b2', unknown: '#9aa4b2',
 };
 
 type Feature = { geometry: { coordinates: [number, number] }; properties: any };
@@ -353,6 +354,12 @@ function Dossier({ id, onClose }: { id: string; onClose: () => void }) {
               <span style={{ color: '#6b7280' }}>{x.operator ? ` · ${x.operator}` : ''} · {x.km} km</span></li>))}
           </ul>
         </details>)}
+        {s.source === 'underwater' && (<>
+          {row('Location', s.location_note || '—')}
+          {row('Reported capacity', s.power_mw == null ? '—' : `${s.power_mw} MW`)}
+          {s.planned_power_mw != null && row('Planned capacity', `${s.planned_power_mw} MW`)}
+          {s.note && <p style={{ fontSize: 12, color: '#c3c9d4', margin: '6px 0 0' }}>{s.note}</p>}
+        </>)}
         {s.source === 'pipeline' && (<>
           {row('Stage', `${s.stage || '—'}${s.stage_date ? ` (${s.stage_date})` : ''}`)}
           {row('Power announced', s.power_mw ? `${fmt(s.power_mw)} MW` : '—')}
@@ -379,7 +386,7 @@ function Dossier({ id, onClose }: { id: string; onClose: () => void }) {
               </ul>
             </div>))}
         </>)}
-        {s.lat != null && (<>
+        {s.source !== 'underwater' && s.lat != null && (<>
           <h3 style={{ fontSize: 13, fontWeight: 600, margin: '14px 0 6px' }}>From orbit, year by year</h3>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
             {YEARS.map((y) => (
@@ -731,7 +738,7 @@ export default function AtlasPage() {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<any>(null);
   const [features, setFeatures] = useState<Feature[]>([]);
-  const [on, setOn] = useState<Record<string, boolean>>({ epoch: true, osm: true, peeringdb: false, pipeline: true });
+  const [on, setOn] = useState<Record<string, boolean>>({ epoch: true, osm: true, peeringdb: false, pipeline: true, underwater: true });
   const [sel, setSel] = useState<string | null>(null);
   const [q, setQ] = useState('');
   const [satellite, setSatellite] = useState(false);
@@ -819,20 +826,26 @@ export default function AtlasPage() {
             'circle-color': ['match', ['get', 'status'], 'operational', '#3ddc84', 'under construction', '#f5b83d', 'planned', '#ff7a59', '#9aa4b2'],
             'circle-opacity': 0.85, 'circle-stroke-color': '#000', 'circle-stroke-width': 1,
           } });
-        for (const id of ['epoch', 'osm', 'peeringdb', 'pipeline']) {
+        m.addLayer({ id: 'underwater', type: 'circle', source: 'dc', filter: ['==', ['get', 'source'], 'underwater'],
+          paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 2, 4, 10, 7],
+                   'circle-color': ['case', ['==', ['get', 'status'], 'operational'], '#5eead4', 'rgba(0,0,0,0)'],
+                   'circle-stroke-color': '#5eead4', 'circle-stroke-width': 1.5 } });
+        for (const { key: id } of SOURCES) {
           m.on('click', id, (e: any) => { e.preventDefault(); setSel(e.features[0].properties.id); });
           m.on('mouseenter', id, () => (m.getCanvas().style.cursor = 'pointer'));
           m.on('mouseleave', id, () => (m.getCanvas().style.cursor = ''));
         }
         const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 8 });
-        m.on('mousemove', 'epoch', (e: any) => {
-          const p = e.features[0].properties;
-          const div = document.createElement('div');
-          div.style.cssText = 'color:#111;font-size:12px;background:#fff;padding:3px 6px;border-radius:4px;max-width:280px';
-          div.textContent = `${p.name} — ${p.operator || ''} ${p.power_mw ? `(${Math.round(p.power_mw)} MW)` : ''}`;
-          popup.setLngLat(e.lngLat).setDOMContent(div).addTo(m);
-        });
-        m.on('mouseleave', 'epoch', () => popup.remove());
+        for (const layer of ['epoch', 'underwater']) {
+          m.on('mousemove', layer, (e: any) => {
+            const p = e.features[0].properties;
+            const div = document.createElement('div');
+            div.style.cssText = 'color:#111;font-size:12px;background:#fff;padding:3px 6px;border-radius:4px;max-width:280px';
+            div.textContent = layer === 'underwater' ? `${p.name} · ${p.status}` : `${p.name} — ${p.operator || ''} ${p.power_mw ? `(${Math.round(p.power_mw)} MW)` : ''}`;
+            popup.setLngLat(e.lngLat).setDOMContent(div).addTo(m);
+          });
+          m.on('mouseleave', layer, () => popup.remove());
+        }
         const linkLabel = (p: any) => p.kind === 'hq' ? `${p.company} headquarters, ${p.hq}`
           : p.role === 'parent' ? `${p.company} → parent ${p.parent} (${p.origin === 'override' ? 'compute-atlas' : 'Wikidata'})`
           : `${p.company} → ${p.site}: ${p.role}, ${p.evidence}${p.origin === 'reported' ? ' (compute-atlas research)' : ' (Epoch AI)'}${p.disputed === true || p.disputed === 'true' ? ', denied by the operator' : ''}`;
@@ -869,11 +882,11 @@ export default function AtlasPage() {
   }, [features]);
   useEffect(() => {
     const m = map.current; if (!m) return;
-    for (const k of ['epoch', 'osm', 'peeringdb', 'pipeline']) if (m.getLayer(k)) m.setLayoutProperty(k, 'visibility', on[k] ? 'visible' : 'none');
+    for (const { key: k } of SOURCES) if (m.getLayer(k)) m.setLayoutProperty(k, 'visibility', on[k] ? 'visible' : 'none');
   }, [on, features]);
   useEffect(() => {
     const m = map.current; if (!m) return;
-    for (const k of ['epoch', 'osm', 'peeringdb', 'pipeline']) {
+    for (const { key: k } of SOURCES) {
       if (!m.getLayer(k)) continue;
       const f: any[] = ['all', ['==', ['get', 'source'], k]];
       if (water) f.push(['>=', ['coalesce', ['get', water], -9], 3]);

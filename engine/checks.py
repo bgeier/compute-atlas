@@ -154,6 +154,8 @@ GEOMETRY = {
 FEATURE_PROPS = {
     "campuses.json": {"id": _str, "source": lambda s: s in CAMPUS_SOURCES, "name": _str,
                       "operator": _opt_str, "country": _opt_str, "power_mw": _opt_num, "status": _str},
+    "underwater.json": {"id": _str, "source": lambda s: s == "underwater", "name": _str,
+                        "operator": _opt_str, "country": _opt_str, "power_mw": _opt_num, "status": _str},
     "osm.json": {"id": _str, "source": lambda s: s == "osm", "name": _opt_str,
                  "power_mw": _opt_num, "status": _str},
     "peeringdb.json": {"id": _str, "source": lambda s: s == "peeringdb", "name": _opt_str, "status": _str},
@@ -164,7 +166,7 @@ FEATURE_PROPS = {
 }
 GEOMETRIES = {"connections.json": ("LineString", "Point")}
 
-DOSSIER = {"id": _str, "source": lambda s: s in CAMPUS_SOURCES, "name": _str, "lat": _num, "lon": _num,
+DOSSIER = {"id": _str, "source": lambda s: s in CAMPUS_SOURCES or s == "underwater", "name": _str, "lat": _num, "lon": _num,
            "status": _str, "power_mw": _opt_num}
 DOSSIER_OPTIONAL = {"timeline": lambda t: isinstance(t, list), "sources": lambda t: isinstance(t, list)}
 SCALER = {"sec": lambda b: isinstance(b, bool), "campuses": lambda n: isinstance(n, int),
@@ -214,6 +216,8 @@ def check_schema(rep: Report, d: Path) -> dict:
     status = _load(d / "status.json")
     public = isinstance(status, dict) and status.get("public") is True
     files = ["campuses.json", "osm.json", "connections.json", "power.json"]
+    if (isinstance(status, dict) and "underwater" in (status.get("sources") or {})) or (d / "underwater.json").exists():
+        files.append("underwater.json")
     if not public or (d / "peeringdb.json").exists():
         files.append("peeringdb.json")
     for name in files:
@@ -248,11 +252,11 @@ def check_schema(rep: Report, d: Path) -> dict:
                 _fields(p, where, f.get("properties"), spec)
         p.close()
 
-    # One dossier per campus, at the path the app derives from its id.
+    # One dossier per campus or underwater site, at the path the app derives from its id.
     p = Problems(rep, "sites/")
-    campuses = data.get("campuses.json", {}).get("features", [])
+    sites = [f for name in ("campuses.json", "underwater.json") for f in data.get(name, {}).get("features", [])]
     ids = set()
-    for f in campuses:
+    for f in sites:
         sid = (f.get("properties") or {}).get("id")
         if not isinstance(sid, str) or ":" not in sid:
             continue
@@ -301,7 +305,7 @@ def check_schema(rep: Report, d: Path) -> dict:
         for src, v in (status.get("sources") or {}).items() if isinstance(status.get("sources"), dict) else ():
             _fields(p, f"sources.{src}", v, {"sites": lambda x: isinstance(x, int)})
         if isinstance(status.get("dossiers"), int) and status["dossiers"] != len(ids):
-            p.add(f"says {status['dossiers']} dossiers but campuses.json has {len(ids)} campuses")
+            p.add(f"says {status['dossiers']} dossiers but the map has {len(ids)} sites with dossiers")
         if public and (d / "peeringdb.json").exists():
             p.add("public build, but peeringdb.json is in the export")
         data["status.json"] = status
