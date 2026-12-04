@@ -172,7 +172,8 @@ def _stock(d: dict, alternatives: list[list[str]]) -> dict[str, dict]:
     only where they agree with it (within 15% of its nearest value), so a per-instrument or
     annual-only field can't masquerade as the total.
     """
-    since = (date.today() - timedelta(days=4 * 365)).isoformat()
+    year, quarter = FIRST_QUARTER
+    since = date(year, 3 * (quarter - 1) + 1, 1).isoformat()
     series = {c: {e: r["val"] for (_, e), r in _latest([r for r in _facts(d, c) if not r.get("start")]).items()}
               for alt in alternatives for c in alt}
     alt_series = []

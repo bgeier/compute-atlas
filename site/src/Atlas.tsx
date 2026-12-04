@@ -752,7 +752,10 @@ function ChangeLine({ it, open }: { it: any; open: (id: string) => void }) {
     case 'capex_cash': return <>{name}: capex went <b>{it.over ? 'above' : 'back below'}</b> operating cash flow in {b?.q},
       ${Number(b?.capex_bn).toFixed(1)}B vs ${Number(b?.ocf_bn).toFixed(1)}B (was ${Number(a?.capex_bn).toFixed(1)}B vs ${Number(a?.ocf_bn).toFixed(1)}B in {a?.q})</>;
     case 'scaler_quarter': return <>{name} filed {b}{a ? ` (last ${a})` : ''}</>;
-    case 'scaler_figure': return <>{name} {it.date} {label}: {changeNum(f, a)} → {changeNum(f, b)}</>;
+    case 'scaler_figure':
+      if (b == null) return <>{name} {it.date} {label} is unavailable in this export (previously {changeNum(f, a)})</>;
+      if (a == null) return <>{name} {it.date} {label} is now available at {changeNum(f, b)}</>;
+      return <>{name} {it.date} {label}: {changeNum(f, a)} → {changeNum(f, b)}</>;
     case 'scorecard_rank': return b == null ? <>{name} left the scorecard (was #{a})</> : <>{name} scorecard {a != null ? <>#{a} → <b>#{b}</b></> : <>enters at <b>#{b}</b></>}</>;
     case 'method': return a == null ? <>Scorecard metric added: {b}</> : b == null ? <>Scorecard metric removed: {a}</> : <>Scorecard metric relabelled: {a} → {b}</>;
     case 'view': return <>{it.source && /^https?:\/\//.test(it.source) ? <a href={it.source} target="_blank" rel="noopener noreferrer" style={{ color: '#9aa4b2' }}>{it.id}</a> : it.id} {it.name}</>;

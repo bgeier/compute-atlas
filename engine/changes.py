@@ -539,7 +539,12 @@ def line(it: dict) -> str:
         figs = ", ".join(f"{lbl} {_num(fk, it['figures'][fk])}" for fk, lbl in SCALER_FIGURES if (it.get("figures") or {}).get(fk) is not None)
         return f"**{name}** filed {b}" + (f" (last {a})" if a else "") + (f": {figs}" if figs else "")
     if k == "scaler_figure":
-        return f"**{name}** {it.get('date')} {label}: {_num(f, a)} → {_num(f, b)}{_signed(f, it.get('delta'))}"
+        figure = f"**{name}** {it.get('date')} {label}"
+        if b is None:
+            return f"{figure} is unavailable in this export (previously {_num(f, a)})"
+        if a is None:
+            return f"{figure} is now available at {_num(f, b)}"
+        return f"{figure}: {_num(f, a)} → {_num(f, b)}{_signed(f, it.get('delta'))}"
     if k == "scorecard_rank":
         if b is None:
             return f"**{name}** left the scorecard (was #{a})"
